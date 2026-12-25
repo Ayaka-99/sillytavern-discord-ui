@@ -300,6 +300,7 @@
         <a id="option_toggle_AN">作者注释</a>
       </div>
       <form id="send_form" onsubmit="return false;">
+        <div id="qr--bar"></div>
         <div id="nonQRFormItems">
           <div id="leftSendForm">
             <div id="options_button" title="更多操作">≡</div>
@@ -307,7 +308,7 @@
           </div>
           <textarea id="send_textarea" placeholder="Type a message..."></textarea>
           <div id="rightSendForm">
-            <div id="mes_stop" class="mes_stop" title="停止">■</div>
+            <div id="mes_stop" class="mes_stop" title="停止"><i class="fa-solid fa-circle-stop"></i></div>
             <div id="send_but" title="发送">➤</div>
           </div>
         </div>
@@ -695,6 +696,6 @@
       }
     });
   </script>
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.8.2.js"></script>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.8.3.js"></script>
 </body>
 </html>

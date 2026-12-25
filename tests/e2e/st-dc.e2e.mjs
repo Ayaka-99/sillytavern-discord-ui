@@ -432,6 +432,41 @@ async function run() {
       await snap(mPage, 'mobile-more-menu-onyx.png');
       await mPage.keyboard.press('Escape');
 
+      // 校验底部输入胶囊在生成态（显示停止按钮）的像素级垂直居中与新停止按钮样式
+      const composerCenter = await mPage.evaluate(() => {
+        const stopBtn = document.getElementById('mes_stop');
+        const sendBtn = document.getElementById('send_but');
+        stopBtn.style.display = 'flex';
+        sendBtn.classList.add('displayNone');
+        const formRect = document.getElementById('send_form').getBoundingClientRect();
+        const midY = formRect.top + formRect.height / 2;
+        const delta = (id) => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return Math.abs((r.top + r.height / 2) - midY);
+        };
+        const stopInnerDisplay = getComputedStyle(stopBtn.querySelector('i')).display;
+        const stopAfter = getComputedStyle(stopBtn, '::after');
+        return {
+          optDelta: delta('options_button'),
+          extDelta: delta('extensionsMenuButton'),
+          taDelta: delta('send_textarea'),
+          stopDelta: delta('mes_stop'),
+          stopInnerDisplay,
+          stopAfterW: stopAfter.width,
+        };
+      });
+      assert.ok(composerCenter.optDelta <= 1, `左侧菜单按钮必须垂直居中 (delta=${composerCenter.optDelta})`);
+      assert.ok(composerCenter.extDelta <= 1, `扩展按钮必须垂直居中 (delta=${composerCenter.extDelta})`);
+      assert.ok(composerCenter.taDelta <= 1, `输入框必须垂直居中 (delta=${composerCenter.taDelta})`);
+      assert.ok(composerCenter.stopDelta <= 1, `停止生成按钮必须垂直居中 (delta=${composerCenter.stopDelta})`);
+      assert.equal(composerCenter.stopInnerDisplay, 'none', '旧版双重圆环 fa-circle-stop 图标必须隐藏');
+      assert.equal(composerCenter.stopAfterW, '11px', '停止按钮中央应渲染 11px 锐利圆角方块');
+      await snap(mPage, 'mobile-composer-stop-onyx.png');
+      await mPage.evaluate(() => {
+        document.getElementById('mes_stop').style.display = '';
+        document.getElementById('send_but').classList.remove('displayNone');
+      });
+
       // 实测点击 AI 重生成图标与用户消息「删除」按钮真实生效
       await mPage.click('#chat .mes .stdc-mes-act-btn.is-regen');
       assert.equal(await mPage.evaluate(() => window.__mockRegenCount), 1, '点击重生成图标应触发酒馆原生 #option_regenerate');

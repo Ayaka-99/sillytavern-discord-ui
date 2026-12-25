@@ -769,13 +769,16 @@ html[data-stdc-enabled="on"] #dialogue_del_mes:not([style*="display: flex"]):not
   display: none !important;
 }
 
-html[data-stdc-enabled="on"] #qr--bar {
+html[data-stdc-enabled="on"] #qr--bar:empty {
+  display: none !important;
+}
+html[data-stdc-enabled="on"] #qr--bar:not(:empty) {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
   gap: 6px;
-  padding: 0 0 6px !important;
-  margin: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 6px !important;
   background: transparent !important;
   border: 0 !important;
   scrollbar-width: none;
@@ -786,19 +789,23 @@ html[data-stdc-enabled="on"] #send_form {
   background: var(--stdc-bg-input) !important;
   background-color: var(--stdc-bg-input) !important;
   border: 1px solid var(--stdc-border) !important;
-  border-radius: 22px !important;
-  padding: 4px 8px !important;
-  min-height: 44px !important;
+  border-radius: 24px !important;
+  padding: 6px 8px !important;
+  min-height: 48px !important;
+  box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
   flex-wrap: nowrap !important;
   align-items: stretch !important;
   justify-content: center !important;
-  gap: 4px !important;
+  gap: 0 !important;
   box-shadow: none !important;
   outline: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+html[data-stdc-enabled="on"] #send_form > #file_form:not(.displayNone) {
+  margin-bottom: 6px !important;
 }
 
 html[data-stdc-enabled="on"] #send_form:focus-within,
@@ -817,6 +824,7 @@ html[data-stdc-enabled="on"] #nonQRFormItems {
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
+  min-height: 36px !important;
   width: 100% !important;
   gap: 6px !important;
   column-gap: 6px !important;
@@ -857,9 +865,11 @@ html[data-stdc-enabled="on"] #rightSendForm {
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
+  justify-content: center !important;
+  height: 36px !important;
   flex: 0 0 auto !important;
   width: auto !important;
-  gap: 4px !important;
+  gap: 5px !important;
   padding: 0 !important;
   margin: 0 !important;
 }
@@ -908,13 +918,45 @@ html[data-stdc-enabled="on"] #send_but:hover { background: var(--stdc-brand-hove
 
 /* 切勿覆写 #mes_stop 默认 display，交由酒馆原生 #send_form .mes_stop { display: none } 与生成态内联 display:flex 精确控制 */
 html[data-stdc-enabled="on"] #send_form #mes_stop {
-  background: var(--stdc-danger) !important;
-  color: #ffffff !important;
+  position: relative !important;
+  background: rgba(242, 63, 66, 0.16) !important;
+  border: 1.5px solid rgba(242, 63, 66, 0.52) !important;
+  color: transparent !important;
+  font-size: 0 !important;
   align-items: center !important;
   justify-content: center !important;
+  box-sizing: border-box !important;
   opacity: 1 !important;
   padding: 0 !important;
   cursor: pointer;
+  transition: background-color var(--stdc-dur-fast), border-color var(--stdc-dur-fast);
+}
+html[data-stdc-enabled="on"] #send_form #mes_stop > i,
+html[data-stdc-enabled="on"] #send_form #mes_stop::before {
+  display: none !important;
+}
+html[data-stdc-enabled="on"] #send_form #mes_stop::after {
+  content: "" !important;
+  display: block !important;
+  width: 11px !important;
+  height: 11px !important;
+  border-radius: 3px !important;
+  background: #ff6b6e !important;
+  transition: background-color var(--stdc-dur-fast);
+}
+html[data-stdc-enabled="on"][data-stdc-theme="light"] #send_form #mes_stop {
+  background: rgba(242, 63, 66, 0.12) !important;
+  border-color: rgba(217, 48, 53, 0.45) !important;
+}
+html[data-stdc-enabled="on"][data-stdc-theme="light"] #send_form #mes_stop::after {
+  background: #d93035 !important;
+}
+html[data-stdc-enabled="on"] #send_form #mes_stop:hover {
+  background: var(--stdc-danger) !important;
+  border-color: var(--stdc-danger) !important;
+}
+html[data-stdc-enabled="on"] #send_form #mes_stop:hover::after {
+  background: #ffffff !important;
 }
 
 /* 原生 #options / #extensionsMenu 弹出菜单 Discord 化并置顶于设置层之上 */

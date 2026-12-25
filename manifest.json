@@ -3,9 +3,9 @@
   "loading_order": 100,
   "requires": [],
   "optional": [],
-  "js": "loader-0.8.2.js",
+  "js": "loader-0.8.3.js",
   "author": "ST-DC Community",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "homePage": "https://github.com/st-dc/st-dc",
   "auto_update": true
 }
