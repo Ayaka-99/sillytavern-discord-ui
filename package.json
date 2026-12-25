@@ -1,7 +1,11 @@
 {
   "name": "st-dc",
-  "version": "0.1.0",
+  "version": "0.8.4",
   "description": "SillyTavern 独立 Discord 风格前端扩展（简体中文社区版）",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ayaka-99/sillytavern-discord-ui.git"
+  },
   "type": "module",
   "private": true,
   "scripts": {

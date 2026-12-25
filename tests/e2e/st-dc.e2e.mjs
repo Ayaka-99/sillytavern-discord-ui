@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startFixtureServer } from './server.mjs';
@@ -7,11 +8,15 @@ import { startFixtureServer } from './server.mjs';
 const require = createRequire(import.meta.url);
 
 function loadPlaywright() {
+  const home = process.env.HOME || os.homedir();
   const candidates = [
+    process.env.PLAYWRIGHT_DRIVER_PATH,
     'playwright',
     'playwright-core',
-    '/home/ubuntu/.local/lib/python3.10/site-packages/playwright/driver/package',
-  ];
+    path.join(home, '.local/lib/python3.10/site-packages/playwright/driver/package'),
+    path.join(home, '.local/lib/python3.11/site-packages/playwright/driver/package'),
+    path.join(home, '.local/lib/python3.12/site-packages/playwright/driver/package'),
+  ].filter(Boolean);
   for (const cand of candidates) {
     try {
       return require(cand);
@@ -19,7 +24,7 @@ function loadPlaywright() {
       // 尝试下一个路径
     }
   }
-  const linkDir = path.join(process.env.HOME || '/home/ubuntu', '.cache/ms-playwright/.links');
+  const linkDir = path.join(home, '.cache/ms-playwright/.links');
   if (fs.existsSync(linkDir)) {
     for (const entry of fs.readdirSync(linkDir)) {
       const target = fs.readFileSync(path.join(linkDir, entry), 'utf8').trim();
