@@ -1,4 +1,4 @@
-import { isAutoChatFilename, parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.4.0';
+import { isAutoChatFilename, parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.5.0';
 
 export function stripMarkup(text) {
   if (typeof text !== 'string') return '';

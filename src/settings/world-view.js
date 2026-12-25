@@ -1,5 +1,5 @@
 // ST-DC 世界书独立前端看板：实时读取酒馆原生 #world_info / #world_editor_select / 上下文，零冗余状态。
-import { svgIcon } from '../core/icons.js?v=0.4.0';
+import { svgIcon } from '../core/icons.js?v=0.5.0';
 
 export function mountWorldDashboard({ stage, doc, win, bridge }) {
   const dash = doc.createElement('div');
@@ -42,6 +42,10 @@ export function mountWorldDashboard({ stage, doc, win, bridge }) {
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
     render();
+    const nativePanel = doc.getElementById('WorldInfo');
+    if (nativePanel && typeof nativePanel.scrollIntoView === 'function') {
+      nativePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   function readActiveScopes() {
@@ -135,11 +139,9 @@ export function mountWorldDashboard({ stage, doc, win, bridge }) {
 
     const newBtn = doc.createElement('button');
     newBtn.type = 'button';
-    newBtn.className = 'stdc-btn stdc-btn--brand';
-    newBtn.innerHTML = `${svgIcon('plus', 'stdc-ico stdc-ico--xs')} <span>新建世界书</span>`;
-    newBtn.style.display = 'inline-flex';
-    newBtn.style.alignItems = 'center';
-    newBtn.style.gap = '4px';
+    newBtn.className = 'stdc-btn stdc-btn--brand stdc-wi-new-btn';
+    newBtn.innerHTML = `${svgIcon('plus', 'stdc-ico stdc-ico--xs')} <span>新建</span>`;
+    newBtn.title = '新建世界书';
     newBtn.addEventListener('click', () => {
       doc.getElementById('world_popup_new')?.click();
     });

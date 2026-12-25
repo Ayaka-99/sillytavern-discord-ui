@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.4.0';
-import { mountWorldDashboard } from './world-view.js?v=0.4.0';
+import { svgIcon } from '../core/icons.js?v=0.5.0';
+import { mountWorldDashboard } from './world-view.js?v=0.5.0';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -84,6 +84,7 @@ export function mountSettingsOverlay({
   function renderAppearancePanel(stage) {
     const curTheme = store.get('theme');
     const curLayout = store.get('layout');
+    const curChatStyle = store.get('chatStyle') || 'bubble';
     const fontScale = store.get('fontScale');
     const lineHeight = store.get('lineHeight');
     const grouping = store.get('compactGrouping');
@@ -150,10 +151,28 @@ export function mountSettingsOverlay({
     }
     layoutBlock.appendChild(layoutRow);
 
-    // 3. 阅读排版滑块
+    // 3. 阅读排版滑块与对话排布模式
     const typoBlock = doc.createElement('section');
     typoBlock.className = 'stdc-settings-block';
-    typoBlock.innerHTML = '<h4>对话排版与显示</h4>';
+    typoBlock.innerHTML = '<h4>对话排版与显示</h4><p class="stdc-settings-desc">AI 正文与状态卡均采用无遮挡满版输出；可按阅读习惯切换一问一答气泡或全左流。</p>';
+
+    const chatStyleRow = doc.createElement('div');
+    chatStyleRow.className = 'stdc-seg-group';
+    const chatStyles = [
+      ['bubble', '一问一答（我右他左·满版）'],
+      ['cozy', '经典 Discord（全左·满版）'],
+    ];
+    for (const [id, label] of chatStyles) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `stdc-seg-btn ${curChatStyle === id ? 'is-selected' : ''}`.trim();
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        store.set({ chatStyle: id });
+        render();
+      });
+      chatStyleRow.appendChild(btn);
+    }
 
     const scaleRow = createRangeRow(doc, {
       label: '正文字号缩放',
@@ -202,7 +221,7 @@ export function mountSettingsOverlay({
       onChange: (checked) => store.set({ showTimestamps: checked }),
     });
 
-    typoBlock.append(scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
+    typoBlock.append(chatStyleRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
 
     // 4. 安全与退回原生界面
     const safeBlock = doc.createElement('section');

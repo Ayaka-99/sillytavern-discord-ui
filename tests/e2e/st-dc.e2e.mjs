@@ -332,17 +332,35 @@ async function run() {
       await mPage.click('.stdc-channel-row');
       await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'chat');
       await mPage.waitForTimeout(260); // 等待滑入动画结束以便截屏准确
-      const mChatCheck = await mPage.evaluate(() => ({
-        topTogglesVisible: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
-          .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
-        stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
-        formHeight: document.getElementById('send_form').getBoundingClientRect().height,
-        headerTopHit: Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-chat-header')),
-      }));
+      const mChatCheck = await mPage.evaluate(() => {
+        const chatBox = document.getElementById('chat').getBoundingClientRect();
+        const aiMes = document.querySelector('#chat .mes[is_user="false"]');
+        const aiTextBox = aiMes?.querySelector('.mes_text')?.getBoundingClientRect();
+        const userMes = document.querySelector('#chat .mes[is_user="true"]');
+        const userBlockBox = userMes?.querySelector('.mes_block')?.getBoundingClientRect();
+        const userAvatarBox = userMes?.querySelector('.mesAvatarWrapper')?.getBoundingClientRect();
+        return {
+          topTogglesVisible: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
+            .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
+          stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
+          formHeight: document.getElementById('send_form').getBoundingClientRect().height,
+          headerTopHit: Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-chat-header')),
+          aiTextFullWidth: Boolean(aiTextBox && aiTextBox.width >= chatBox.width - 40),
+          aiLeftMargin: aiTextBox ? Math.round(aiTextBox.left - chatBox.left) : 999,
+          userRightAligned: Boolean(
+            userBlockBox && userAvatarBox &&
+            userAvatarBox.left > userBlockBox.left &&
+            userBlockBox.left >= chatBox.left + 40
+          ),
+        };
+      });
       assert.equal(mChatCheck.topTogglesVisible, 0, '手机端聊天页绝对不可露出原生顶栏图标');
       assert.equal(mChatCheck.stopDisplay, 'none', '手机端空闲态不可露出红色停止按钮');
       assert.ok(mChatCheck.formHeight <= 56, `手机端输入栏必须单行紧致 (<=56px)，实测=${mChatCheck.formHeight}`);
       assert.equal(mChatCheck.headerTopHit, true, '手机端顶部标题栏必须位于最上层且可点击');
+      assert.equal(mChatCheck.aiTextFullWidth, true, `AI 正文必须满版输出，不可被左侧头像占掉宽死区 (leftMargin=${mChatCheck.aiLeftMargin})`);
+      assert.ok(mChatCheck.aiLeftMargin <= 20, `AI 正文左侧留白应 <=20px，实测=${mChatCheck.aiLeftMargin}`);
+      assert.equal(mChatCheck.userRightAligned, true, '一问一答模式下用户气泡应靠右排布');
       await snap(mPage, 'mobile-chat-onyx.png');
 
       // 点击聊天页顶栏头像打开 Bottom Sheet 资料卡并校验无遮挡
@@ -375,6 +393,24 @@ async function run() {
       assert.equal(mWiCheck.topTogglesVisible, 0, '手机端设置页不可出现酒馆原生顶栏图标');
       assert.equal(mWiCheck.settingsTopHit, true, '手机端设置顶栏不可被原生顶栏遮挡');
       await snap(mPage, 'mobile-worldinfo-onyx.png');
+
+      // 切换到手机端「人设管理」验证无竖排挤字、无刺眼白框、无黑底立体 standoutHeader
+      await mPage.click('[aria-label="返回设置分类"]');
+      await mPage.click('[data-settings-tab="persona"]');
+      await mPage.waitForSelector('#PersonaManagement.stdc-hosted-drawer');
+      const personaCheck = await mPage.evaluate(() => {
+        const dupHeading = document.querySelector('#PersonaManagement > .flex-container > .flex-container:first-child > .flex1');
+        const standout = document.querySelector('#PersonaManagement .standoutHeader');
+        return {
+          dupHeadingHidden: getComputedStyle(dupHeading).display === 'none',
+          standoutBg: getComputedStyle(standout).backgroundImage,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+      assert.equal(personaCheck.dupHeadingHidden, true, '人设管理页冗余原生标题应隐藏，绝不可被挤成竖排单字');
+      assert.equal(personaCheck.standoutBg, 'none', 'standoutHeader 不得残留原生黑底立体渐变');
+      assert.equal(personaCheck.overflow, false, '人设管理页不得出现横向溢出');
+      await snap(mPage, 'mobile-persona-onyx.png');
     });
 
     assert.equal(mErrors.length, 0, `手机端运行过程出现报错: ${mErrors.join('; ')}`);

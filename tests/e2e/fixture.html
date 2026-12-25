@@ -145,10 +145,44 @@
       <div class="drawer" id="persona-management-drawer">
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="PersonaManagement" class="drawer-content closedDrawer">
-          <h4>人设管理 (Personas)</h4>
-          <div id="user_avatar_block">
-            <div class="avatar-container selected" data-avatar-id="laenc.svg"><img src="/User Avatars/laenc.svg" alt="Laenc."></div>
-            <div class="avatar-container" data-avatar-id="observer.svg"><img src="/User Avatars/observer.svg" alt="夜间观察员"></div>
+          <div class="flex-container wide100p alignitemscenter spaceBetween flexNoGap">
+            <div class="flex-container alignItemsBaseline wide100p" style="display:flex;align-items:baseline;width:100%;">
+              <div class="flex1 flex-container alignItemsBaseline">
+                <h3 class="margin0"><span>使用者角色管理</span></h3>
+              </div>
+              <div class="flex-container" style="display:flex;gap:6px;">
+                <div class="menu_button menu_button_icon"><span>统计资料</span></div>
+                <div id="personas_backup" class="menu_button menu_button_icon"><span>备份</span></div>
+                <div id="personas_restore" class="menu_button menu_button_icon"><span>还原</span></div>
+              </div>
+            </div>
+            <div id="persona-management-block" class="flex-container wide100p flexGap10">
+              <div class="persona_management_left_column flex1 overflowHidden wide100p">
+                <div class="flex-container marginBot10 alignitemscenter">
+                  <div id="create_dummy_persona" class="menu_button menu_button_icon"><div>建立</div></div>
+                  <input id="persona_search_bar" class="text_pole width100p flex1 margin0" type="search" placeholder="搜寻…">
+                  <select id="persona_sort_order" class="margin0"><option value="asc">A-Z</option></select>
+                </div>
+                <div id="user_avatar_block">
+                  <div class="avatar-container selected" data-avatar-id="laenc.svg" style="border:1px solid #fff;"><img src="/User Avatars/laenc.svg" alt="Laenc."><div><strong>Laenc.</strong><div style="font-size:12px;opacity:.7;">深夜探索者 · 默认人设</div></div></div>
+                  <div class="avatar-container" data-avatar-id="observer.svg"><img src="/User Avatars/observer.svg" alt="夜间观察员"><div><strong>夜间观察员</strong><div style="font-size:12px;opacity:.7;">备用人设</div></div></div>
+                </div>
+              </div>
+              <div class="persona_management_right_column flex1">
+                <h4 class="standoutHeader" style="background:linear-gradient(#222,#000);border:1px solid #555;">目前使用者角色</h4>
+                <div id="persona_controls" class="flex-container">
+                  <h5 id="your_name" class="persona_name">Laenc.</h5>
+                  <div class="persona_controls_buttons_block buttons_block">
+                    <div class="menu_button fa-solid fa-pencil"></div>
+                    <div class="menu_button fa-solid fa-recycle"></div>
+                    <div class="menu_button fa-solid fa-save"></div>
+                  </div>
+                  <label class="flex1" for="persona-management-dropdown">
+                    <select id="persona-management-dropdown" class="text_pole"><option>更多…</option></select>
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -334,13 +368,19 @@
             name: 'Atlas',
             is_user: false,
             send_date: 'February 12, 2026 12:19am',
-            mes: '星际咖啡馆今日正常营业，全员在线。',
+            mes: '星际咖啡馆今日正常营业，全员在线。吧台后面飘着刚烘好的耶加雪菲香气，落地窗外能看到整个停机坪的灯带缓缓亮起。',
+          },
+          {
+            name: 'Laenc.',
+            is_user: true,
+            send_date: 'February 12, 2026 12:20am',
+            mes: '给我来一杯热手冲吧，刚下班。',
           },
           {
             name: '林浅',
             is_user: false,
             send_date: 'February 12, 2026 12:21am',
-            mes: '刚洗完一卷黑白胶片，正好过来蹭杯手冲。',
+            mes: '刚洗完一卷黑白胶片，正好过来蹭杯手冲。你今天看上去精神还不错嘛，桌边刚好空着靠窗的位置。',
           },
         ],
       };
@@ -499,6 +539,6 @@
     })();
   </script>
 
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.4.0.js"></script>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.5.0.js"></script>
 </body>
 </html>

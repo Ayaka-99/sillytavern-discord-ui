@@ -263,14 +263,12 @@ html[data-stdc-enabled="on"] #chat {
   background: var(--stdc-border);
 }
 
-/* ===== Discord Cozy 扁平消息流重构（无损作用在原生 .mes） ===== */
+/* ===== 满版正文 + 一问一答气泡 / 经典全左 消息流重构（无损作用在原生 .mes） ===== */
 html[data-stdc-enabled="on"] #chat .mes {
   position: relative !important;
-  display: flex !important;
-  align-items: flex-start !important;
-  gap: 14px !important;
+  display: block !important;
   margin: 0 !important;
-  padding: 14px 18px 4px !important;
+  padding: 14px 16px 10px !important;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
@@ -287,21 +285,27 @@ html[data-stdc-enabled="on"] #chat .mes.stdc-mes-flash {
   background: var(--stdc-brand-soft) !important;
 }
 
-/* 左侧 40px 圆形头像槽 */
+/* 顶部作者行头像（绝对定位于左上角，正文与交互状态卡在标题行下方 100% 满版平铺，彻底消除左侧 72px 死区） */
 html[data-stdc-enabled="on"] #chat .mes .mesAvatarWrapper {
-  width: 40px !important;
-  min-width: 40px !important;
-  margin: 2px 0 0 !important;
+  position: absolute !important;
+  top: 14px !important;
+  left: 16px !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  margin: 0 !important;
   padding: 0 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
+  justify-content: center !important;
   flex-shrink: 0 !important;
+  z-index: 2 !important;
 }
 
 html[data-stdc-enabled="on"] #chat .mes .mesAvatarWrapper .avatar {
-  width: 40px !important;
-  height: 40px !important;
+  width: 38px !important;
+  height: 38px !important;
   border-radius: 50% !important;
   overflow: hidden !important;
   border: none !important;
@@ -310,8 +314,8 @@ html[data-stdc-enabled="on"] #chat .mes .mesAvatarWrapper .avatar {
 }
 
 html[data-stdc-enabled="on"] #chat .mes .mesAvatarWrapper .avatar img {
-  width: 40px !important;
-  height: 40px !important;
+  width: 38px !important;
+  height: 38px !important;
   object-fit: cover !important;
   border-radius: 50% !important;
 }
@@ -319,32 +323,26 @@ html[data-stdc-enabled="on"] #chat .mes .mesAvatarWrapper .avatar img {
 html[data-stdc-enabled="on"] #chat .mes .mesIDDisplay,
 html[data-stdc-enabled="on"] #chat .mes .mes_timer,
 html[data-stdc-enabled="on"] #chat .mes .tokenCounterDisplay {
-  font-size: 10px !important;
-  color: var(--stdc-text-muted) !important;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-html[data-stdc-enabled="on"] #chat .mes:hover .mesIDDisplay,
-html[data-stdc-enabled="on"] #chat .mes:hover .tokenCounterDisplay {
-  opacity: 0.7;
+  display: none !important;
 }
 
 /* 连续同发送者归组（Discord Cozy Grouping） */
 html[data-stdc-enabled="on"][data-stdc-grouping="on"] #chat .mes.stdc-mes-grouped {
-  padding-top: 2px !important;
-  padding-bottom: 3px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
 }
-html[data-stdc-enabled="on"][data-stdc-grouping="on"] #chat .mes.stdc-mes-grouped .mesAvatarWrapper .avatar {
-  visibility: hidden !important;
-  height: 0 !important;
+html[data-stdc-enabled="on"][data-stdc-grouping="on"] #chat .mes.stdc-mes-grouped .mesAvatarWrapper {
+  display: none !important;
 }
 html[data-stdc-enabled="on"][data-stdc-grouping="on"] #chat .mes.stdc-mes-grouped .ch_name {
   display: none !important;
 }
 
-/* 消息主体 */
+/* 消息主体：AI / 全左模式 100% 满版宽度 */
 html[data-stdc-enabled="on"] #chat .mes .mes_block {
-  flex: 1 1 auto !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
   min-width: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -353,10 +351,63 @@ html[data-stdc-enabled="on"] #chat .mes .mes_block {
 
 html[data-stdc-enabled="on"] #chat .mes .ch_name {
   display: flex !important;
-  align-items: baseline !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  margin: 0 0 3px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  min-height: 38px !important;
+  padding-left: 48px !important;
+  margin: 0 0 8px !important;
+}
+
+/* 一问一答模式（默认）：用户消息靠右成柔和 Discord 蓝紫气泡，AI 靠左满版输出 */
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] {
+  display: flex !important;
+  flex-direction: row-reverse !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  padding: 10px 16px 8px !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper {
+  position: static !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  margin-top: 2px !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper .avatar,
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper .avatar img {
+  width: 34px !important;
+  height: 34px !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"].stdc-mes-grouped .mesAvatarWrapper {
+  display: flex !important;
+  visibility: hidden !important;
+  height: 0 !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mes_block {
+  flex: 0 1 auto !important;
+  width: fit-content !important;
+  max-width: min(76%, 56ch) !important;
+  margin-left: auto !important;
+  background: color-mix(in srgb, var(--stdc-brand) 18%, var(--stdc-bg-card)) !important;
+  border: 1px solid color-mix(in srgb, var(--stdc-brand) 28%, transparent) !important;
+  border-radius: 18px 6px 18px 18px !important;
+  padding: 9px 14px 10px !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"]:has(.edit_textarea) .mes_block {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .ch_name {
+  padding-left: 0 !important;
+  min-height: 0 !important;
+  margin: 0 0 4px !important;
+  justify-content: flex-start !important;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mes_buttons {
+  right: auto !important;
+  left: 12px !important;
 }
 
 html[data-stdc-enabled="on"] #chat .mes .name_text {
@@ -457,15 +508,15 @@ html[data-stdc-enabled="on"] #chat .mes .mes_text code {
   border-radius: 4px !important;
 }
 
-/* 思维链 / 推理块改造为 Discord 左侧亮条 Embed 卡片 */
+/* 思维链 / 推理块改造为 Discord 左侧亮条 Embed 卡片（满版适配） */
 html[data-stdc-enabled="on"] #chat .mes details.mes_reasoning_details {
   margin: 6px 0 8px !important;
-  max-width: 560px !important;
+  max-width: 100% !important;
   background: var(--stdc-bg-card) !important;
   border: 1px solid var(--stdc-border) !important;
   border-left: 3.5px solid var(--stdc-brand) !important;
   border-radius: var(--stdc-radius-sm) !important;
-  padding: 6px 12px !important;
+  padding: 8px 12px !important;
 }
 html[data-stdc-enabled="on"] #chat .mes details.mes_reasoning_details summary {
   cursor: pointer;
@@ -530,30 +581,35 @@ html[data-stdc-enabled="on"] #chat .mes .swipes-counter {
   color: var(--stdc-text-muted) !important;
 }
 
-/* 悬浮回到底部胶囊 */
-.stdc-jump-bottom {
-  position: absolute;
-  right: 18px;
-  bottom: 68px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: var(--stdc-radius-pill);
-  border: 1px solid var(--stdc-border-strong);
-  background: var(--stdc-bg-elevated);
-  color: var(--stdc-text-primary);
-  font: 600 12px/1 var(--stdc-font-sans);
-  white-space: nowrap;
-  flex-shrink: 0;
-  box-shadow: var(--stdc-shadow-pop);
+/* 悬浮回到底部胶囊（高权重防透明背景与正文撞色） */
+html[data-stdc-enabled="on"] #sheld .stdc-jump-bottom {
+  position: absolute !important;
+  right: 16px !important;
+  bottom: 72px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 7px 14px !important;
+  border-radius: var(--stdc-radius-pill) !important;
+  border: 1px solid var(--stdc-border-strong) !important;
+  background: var(--stdc-bg-elevated) !important;
+  color: var(--stdc-text-primary) !important;
+  font: 600 12px/1 var(--stdc-font-sans) !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  box-shadow: var(--stdc-shadow-pop) !important;
+  backdrop-filter: blur(10px);
   cursor: pointer;
-  z-index: 12;
+  z-index: 12 !important;
 }
-.stdc-jump-bottom[hidden] {
+html[data-stdc-enabled="on"] #sheld .stdc-jump-bottom[hidden] {
   display: none !important;
 }
-.stdc-jump-bottom:hover { background: var(--stdc-brand); color: #ffffff; }
+html[data-stdc-enabled="on"] #sheld .stdc-jump-bottom:hover {
+  background: var(--stdc-brand) !important;
+  border-color: var(--stdc-brand) !important;
+  color: #ffffff !important;
+}
 
 /* ===== 底部 Discord 胶囊输入框（对齐实拍图 2 与桌面 Discord） ===== */
 html[data-stdc-enabled="on"] #form_sheld {
@@ -1029,7 +1085,15 @@ html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-mobile-pane="i
 
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #chat .mes {
   padding: 10px 12px 8px !important;
-  gap: 11px !important;
+  gap: 10px !important;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #chat .mes .mesAvatarWrapper {
+  top: 10px !important;
+  left: 12px !important;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper {
+  top: auto !important;
+  left: auto !important;
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #form_sheld {
