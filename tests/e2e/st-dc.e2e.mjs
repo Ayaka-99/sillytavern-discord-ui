@@ -508,26 +508,30 @@ async function run() {
       await mPage.waitForFunction(() => document.querySelectorAll('.stdc-wi-book-btn').length === 2);
       await snap(mPage, 'mobile-worldinfo-onyx.png');
 
-      // 校验外观与布局页：新增 7 款中文字体卡片 + 舒适窄版栏宽切换
+      // 校验外观与布局页：滚动到中下部修改字体与台词颜色后，滚动位置必须原地停留绝不回顶
       await mPage.click('[aria-label="返回设置分类"]');
       await mPage.click('[data-settings-tab="appearance"]');
       await mPage.waitForSelector('.stdc-font-card[data-font-preset="wenkai"]');
-      await mPage.click('.stdc-font-card[data-font-preset="wenkai"]');
-      const fontCheck = await mPage.evaluate(() => ({
-        fontAttr: document.documentElement.dataset.stdcChatFont,
-        fontCount: document.querySelectorAll('.stdc-font-card').length,
-        webfontInjected: Boolean(document.getElementById('stdc-webfont-wenkai')),
-      }));
-      assert.equal(fontCheck.fontAttr, 'wenkai');
-      assert.equal(fontCheck.fontCount, 7, '应提供 7 款中文字体预设');
-      assert.equal(fontCheck.webfontInjected, true, '选中霞鹜文楷应按需注入 webfont 样式表');
-      await mPage.evaluate(() => {
+      const scrollBefore = await mPage.evaluate(() => {
         const stageScroll = document.querySelector('.stdc-settings-stage');
         const fontEl = document.querySelector('.stdc-font-grid');
-        if (stageScroll && fontEl) {
-          stageScroll.scrollTop = Math.max(0, fontEl.offsetTop - 96);
-        }
+        stageScroll.scrollTop = Math.max(0, fontEl.offsetTop - 96);
+        return stageScroll.scrollTop;
       });
+      await mPage.click('.stdc-font-card[data-font-preset="wenkai"]');
+      await mPage.click('.stdc-quote-chip[data-quote-preset="mint"]');
+      const fontCheck = await mPage.evaluate(() => ({
+        fontAttr: document.documentElement.dataset.stdcChatFont,
+        quoteAttr: document.documentElement.dataset.stdcQuote,
+        fontCount: document.querySelectorAll('.stdc-font-card').length,
+        webfontInjected: Boolean(document.getElementById('stdc-webfont-wenkai')),
+        scrollAfter: document.querySelector('.stdc-settings-stage').scrollTop,
+      }));
+      assert.equal(fontCheck.fontAttr, 'wenkai');
+      assert.equal(fontCheck.quoteAttr, 'mint');
+      assert.equal(fontCheck.fontCount, 7, '应提供 7 款中文字体预设');
+      assert.equal(fontCheck.webfontInjected, true, '选中霞鹜文楷应按需注入 webfont 样式表');
+      assert.equal(fontCheck.scrollAfter, scrollBefore, `修改外观设置绝不可跳回顶部 (before=${scrollBefore}, after=${fontCheck.scrollAfter})`);
       await mPage.waitForTimeout(100);
       await snap(mPage, 'mobile-appearance-fonts-onyx.png');
 

@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.8.1';
-import { createAvatarElement } from './shell.js?v=0.8.1';
+import { svgIcon } from '../core/icons.js?v=0.8.2';
+import { createAvatarElement } from './shell.js?v=0.8.2';
 
 export const RAIL_WORKSPACES = Object.freeze([
   { tabId: 'api', title: 'API 连接与模型', icon: 'plug' },

@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.8.1';
-import { mountWorldDashboard } from './world-view.js?v=0.8.1';
+import { svgIcon } from '../core/icons.js?v=0.8.2';
+import { mountWorldDashboard } from './world-view.js?v=0.8.2';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -98,6 +98,12 @@ export function mountSettingsOverlay({
     const wrap = doc.createElement('div');
     wrap.className = 'stdc-settings-form';
 
+    function selectInGroup(groupEl, activeEl) {
+      for (const child of groupEl.children) {
+        child.classList.toggle('is-selected', child === activeEl);
+      }
+    }
+
     // 1. 主题色板选择
     const themeBlock = doc.createElement('section');
     themeBlock.className = 'stdc-settings-block';
@@ -123,8 +129,8 @@ export function mountSettingsOverlay({
         </span>
       `;
       card.addEventListener('click', () => {
+        selectInGroup(themeGrid, card);
         store.set({ theme: t.id });
-        render();
       });
       themeGrid.appendChild(card);
     }
@@ -148,8 +154,8 @@ export function mountSettingsOverlay({
       btn.className = `stdc-seg-btn ${curLayout === id ? 'is-selected' : ''}`.trim();
       btn.textContent = label;
       btn.addEventListener('click', () => {
+        selectInGroup(layoutRow, btn);
         store.set({ layout: id });
-        render();
       });
       layoutRow.appendChild(btn);
     }
@@ -172,8 +178,8 @@ export function mountSettingsOverlay({
       btn.className = `stdc-seg-btn ${curChatStyle === id ? 'is-selected' : ''}`.trim();
       btn.textContent = label;
       btn.addEventListener('click', () => {
+        selectInGroup(chatStyleRow, btn);
         store.set({ chatStyle: id });
-        render();
       });
       chatStyleRow.appendChild(btn);
     }
@@ -195,8 +201,8 @@ export function mountSettingsOverlay({
       btn.className = `stdc-seg-btn ${curChatWidth === id ? 'is-selected' : ''}`.trim();
       btn.textContent = label;
       btn.addEventListener('click', () => {
+        selectInGroup(widthRow, btn);
         store.set({ chatWidth: id });
-        render();
       });
       widthRow.appendChild(btn);
     }
@@ -227,8 +233,8 @@ export function mountSettingsOverlay({
         <span class="stdc-font-card-desc">${desc}</span>
       `;
       card.addEventListener('click', () => {
+        selectInGroup(fontGrid, card);
         store.set({ chatFont: id });
-        render();
       });
       fontGrid.appendChild(card);
     }
@@ -250,8 +256,8 @@ export function mountSettingsOverlay({
       btn.className = `stdc-seg-btn ${curTextTone === id ? 'is-selected' : ''}`.trim();
       btn.textContent = label;
       btn.addEventListener('click', () => {
+        selectInGroup(toneRow, btn);
         store.set({ textTone: id });
-        render();
       });
       toneRow.appendChild(btn);
     }
@@ -276,8 +282,8 @@ export function mountSettingsOverlay({
       btn.dataset.quotePreset = id;
       btn.innerHTML = `<span class="stdc-quote-dot" style="background:${hex}"></span><span>${label}</span>`;
       btn.addEventListener('click', () => {
+        selectInGroup(quoteRow, btn);
         store.set({ quoteColor: id });
-        render();
       });
       quoteRow.appendChild(btn);
     }
@@ -396,18 +402,28 @@ export function mountSettingsOverlay({
     });
   }
 
+  let lastRenderedTab = null;
+  let lastRenderedMobileView = null;
+
   function render() {
     if (!store.get('settingsOpen')) {
       container.hidden = true;
+      lastRenderedTab = null;
+      lastRenderedMobileView = null;
       return;
     }
-
-    releaseNativeDrawer();
-    container.textContent = '';
 
     const isMobile = store.get('resolvedLayout') === 'mobile';
     const activeTab = store.get('settingsTab') || 'appearance';
     const activeItem = findSectionItem(activeTab);
+
+    // 同一标签页内重绘时保留右侧舞台与左侧导航的滚动位置，绝不强制跳回顶部
+    const sameContext = lastRenderedTab === activeTab && lastRenderedMobileView === mobileView;
+    const prevStageScroll = sameContext ? (container.querySelector('.stdc-settings-stage')?.scrollTop || 0) : 0;
+    const prevNavScroll = container.querySelector('.stdc-settings-nav-scroll')?.scrollTop || 0;
+
+    releaseNativeDrawer();
+    container.textContent = '';
 
     const frame = doc.createElement('div');
     frame.className = `stdc-settings-frame ${isMobile ? `is-mobile-${mobileView}` : ''}`.trim();
@@ -506,6 +522,11 @@ export function mountSettingsOverlay({
     content.append(contentHead, stage);
     frame.append(nav, content);
     container.appendChild(frame);
+
+    lastRenderedTab = activeTab;
+    lastRenderedMobileView = mobileView;
+    if (prevStageScroll > 0) stage.scrollTop = prevStageScroll;
+    if (prevNavScroll > 0) navScroll.scrollTop = prevNavScroll;
   }
 
   function onKeyDown(e) {

@@ -1,17 +1,17 @@
-import { createStore } from './core/state.js?v=0.8.1';
-import { createDomMover } from './core/dom-mover.js?v=0.8.1';
-import { createStBridge } from './core/st-bridge.js?v=0.8.1';
-import { svgIcon } from './core/icons.js?v=0.8.1';
-import { createShell } from './layout/shell.js?v=0.8.1';
-import { mountGuildRail } from './layout/rail.js?v=0.8.1';
-import { mountChannelList } from './layout/channel-list.js?v=0.8.1';
-import { mountUserDock } from './layout/user-dock.js?v=0.8.1';
-import { mountChatHeader } from './layout/chat-header.js?v=0.8.1';
-import { mountInspector } from './layout/inspector.js?v=0.8.1';
-import { mountChatDecorator } from './chat/chat-decorator.js?v=0.8.1';
-import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.8.1';
-import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.8.1';
-import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.8.1';
+import { createStore } from './core/state.js?v=0.8.2';
+import { createDomMover } from './core/dom-mover.js?v=0.8.2';
+import { createStBridge } from './core/st-bridge.js?v=0.8.2';
+import { svgIcon } from './core/icons.js?v=0.8.2';
+import { createShell } from './layout/shell.js?v=0.8.2';
+import { mountGuildRail } from './layout/rail.js?v=0.8.2';
+import { mountChannelList } from './layout/channel-list.js?v=0.8.2';
+import { mountUserDock } from './layout/user-dock.js?v=0.8.2';
+import { mountChatHeader } from './layout/chat-header.js?v=0.8.2';
+import { mountInspector } from './layout/inspector.js?v=0.8.2';
+import { mountChatDecorator } from './chat/chat-decorator.js?v=0.8.2';
+import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.8.2';
+import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.8.2';
+import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.8.2';
 
 const STYLE_FILES = [
   '../styles/tokens.css',
@@ -39,7 +39,7 @@ function injectStyles(doc, version) {
   return links;
 }
 
-export async function startStDiscord({ version = '0.8.1', safety, win = globalThis.window } = {}) {
+export async function startStDiscord({ version = '0.8.2', safety, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc?.body) {
     await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
@@ -346,7 +346,9 @@ export async function startStDiscord({ version = '0.8.1', safety, win = globalTh
     }
     if (changedKeys.includes('resolvedLayout') || changedKeys.includes('resolvedTheme')) {
       syncAllViews();
-      if (store.get('settingsOpen')) settingsOverlay.render();
+      if (store.get('settingsOpen') && changedKeys.includes('resolvedLayout')) {
+        settingsOverlay.render();
+      }
     } else if (changedKeys.includes('inspectorOpen') || changedKeys.includes('mobilePane')) {
       chatHeader.render();
       inspector.render();
