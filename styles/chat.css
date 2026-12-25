@@ -393,17 +393,25 @@ html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="
   background: color-mix(in srgb, var(--stdc-brand) 18%, var(--stdc-bg-card)) !important;
   border: 1px solid color-mix(in srgb, var(--stdc-brand) 28%, transparent) !important;
   border-radius: 18px 6px 18px 18px !important;
-  padding: 9px 14px 10px !important;
+  padding: 10px 14px !important;
 }
 html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"]:has(.edit_textarea) .mes_block {
   width: 100% !important;
   max-width: 100% !important;
 }
-html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .ch_name {
-  padding-left: 0 !important;
+/* 用户消息隐藏昵称与时间行（保留 .mes_buttons 悬浮操作与编辑态保存按钮） */
+html[data-stdc-enabled="on"] #chat .mes[is_user="true"]:not(:has(.edit_textarea)) .ch_name {
   min-height: 0 !important;
-  margin: 0 0 4px !important;
-  justify-content: flex-start !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+html[data-stdc-enabled="on"] #chat .mes[is_user="true"]:not(:has(.edit_textarea)) .ch_name > .flex-container,
+html[data-stdc-enabled="on"] #chat .mes[is_user="true"]:not(:has(.edit_textarea)) .name_text,
+html[data-stdc-enabled="on"] #chat .mes[is_user="true"]:not(:has(.edit_textarea)) .stdc-time-badge,
+html[data-stdc-enabled="on"] #chat .mes[is_user="true"]:not(:has(.edit_textarea)) .stdc-role-badge {
+  display: none !important;
 }
 html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mes_buttons {
   right: auto !important;
@@ -478,6 +486,9 @@ html[data-stdc-enabled="on"] #chat .mes .mes_text i {
 html[data-stdc-enabled="on"] #chat .mes .mes_text q {
   color: var(--stdc-quote-text) !important;
   quotes: none;
+}
+html[data-stdc-enabled="on"] #chat .mes .mes_text q > *:not(code) {
+  color: inherit !important;
 }
 html[data-stdc-enabled="on"] #chat .mes .mes_text q::before,
 html[data-stdc-enabled="on"] #chat .mes .mes_text q::after {

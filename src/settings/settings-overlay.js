@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.5.0';
-import { mountWorldDashboard } from './world-view.js?v=0.5.0';
+import { svgIcon } from '../core/icons.js?v=0.6.0';
+import { mountWorldDashboard } from './world-view.js?v=0.6.0';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -85,6 +85,7 @@ export function mountSettingsOverlay({
     const curTheme = store.get('theme');
     const curLayout = store.get('layout');
     const curChatStyle = store.get('chatStyle') || 'bubble';
+    const curQuoteColor = store.get('quoteColor') || 'gold';
     const fontScale = store.get('fontScale');
     const lineHeight = store.get('lineHeight');
     const grouping = store.get('compactGrouping');
@@ -174,6 +175,32 @@ export function mountSettingsOverlay({
       chatStyleRow.appendChild(btn);
     }
 
+    const quoteLabel = doc.createElement('div');
+    quoteLabel.className = 'stdc-settings-subhead';
+    quoteLabel.textContent = '角色台词高亮颜色（“...” / 「...」）';
+
+    const quoteRow = doc.createElement('div');
+    quoteRow.className = 'stdc-quote-swatches';
+    const quotePresets = [
+      ['gold', '暖金', '#f4cf96'],
+      ['blurple', '浅蓝紫', '#aebcff'],
+      ['mint', '清透薄荷', '#8ce4b8'],
+      ['rose', '柔粉雾', '#f5b4c8'],
+      ['inherit', '跟随正文', '#b5bac1'],
+    ];
+    for (const [id, label, hex] of quotePresets) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `stdc-quote-chip ${curQuoteColor === id ? 'is-selected' : ''}`.trim();
+      btn.dataset.quotePreset = id;
+      btn.innerHTML = `<span class="stdc-quote-dot" style="background:${hex}"></span><span>${label}</span>`;
+      btn.addEventListener('click', () => {
+        store.set({ quoteColor: id });
+        render();
+      });
+      quoteRow.appendChild(btn);
+    }
+
     const scaleRow = createRangeRow(doc, {
       label: '正文字号缩放',
       valueText: `${Math.round(fontScale * 100)}%`,
@@ -221,7 +248,7 @@ export function mountSettingsOverlay({
       onChange: (checked) => store.set({ showTimestamps: checked }),
     });
 
-    typoBlock.append(chatStyleRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
+    typoBlock.append(chatStyleRow, quoteLabel, quoteRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
 
     // 4. 安全与退回原生界面
     const safeBlock = doc.createElement('section');

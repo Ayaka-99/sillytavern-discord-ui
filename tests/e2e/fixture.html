@@ -380,7 +380,7 @@
             name: '林浅',
             is_user: false,
             send_date: 'February 12, 2026 12:21am',
-            mes: '刚洗完一卷黑白胶片，正好过来蹭杯手冲。你今天看上去精神还不错嘛，桌边刚好空着靠窗的位置。',
+            mes: '刚洗完一卷黑白胶片，正好过来蹭杯手冲。<q>“你今天看上去精神还不错嘛，桌边刚好空着靠窗的位置。”</q>',
           },
         ],
       };
@@ -539,6 +539,12 @@
     })();
   </script>
 
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.5.0.js"></script>
+  <div id="toast-container" class="toast-top-center" style="position:fixed;top:0;left:0;right:0;pointer-events:none;">
+    <div class="toast toast-info" style="background-color:#4092aa;background-image:url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');" hidden>
+      <div class="toast-title">[MVU]脚本加载成功</div>
+      <div class="toast-message">构建信息：2026-12-20 21:14 (82ec094)</div>
+    </div>
+  </div>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.6.0.js"></script>
 </body>
 </html>

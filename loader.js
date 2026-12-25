@@ -1,2 +1,2 @@
 // 兼容旧入口引用：转发至带版本号的实际引导脚本
-import './loader-0.5.0.js';
+import './loader-0.6.0.js';

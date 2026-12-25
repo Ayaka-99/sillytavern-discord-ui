@@ -6,6 +6,7 @@ export const ALLOWED_VALUES = Object.freeze({
   theme: ['auto', 'dark', 'onyx', 'light'],
   layout: ['auto', 'pc', 'mobile'],
   chatStyle: ['bubble', 'cozy'],
+  quoteColor: ['gold', 'blurple', 'mint', 'rose', 'inherit'],
   dmTab: ['recent', 'all', 'fav'],
   mobilePane: ['hub', 'chat', 'inspector'],
 });
@@ -15,6 +16,7 @@ export const DEFAULT_PREFS = Object.freeze({
   theme: 'auto',
   layout: 'auto',
   chatStyle: 'bubble',
+  quoteColor: 'gold',
   fontScale: 1,
   lineHeight: 1.48,
   compactGrouping: true,
@@ -118,6 +120,7 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
     theme: readEnum('theme', ALLOWED_VALUES.theme, DEFAULT_PREFS.theme),
     layout: readEnum('layout', ALLOWED_VALUES.layout, DEFAULT_PREFS.layout),
     chatStyle: readEnum('chatStyle', ALLOWED_VALUES.chatStyle, DEFAULT_PREFS.chatStyle),
+    quoteColor: readEnum('quoteColor', ALLOWED_VALUES.quoteColor, DEFAULT_PREFS.quoteColor),
     fontScale: clampNumber(readStorageRaw(storage, 'fontScale'), 0.85, 1.4, DEFAULT_PREFS.fontScale),
     lineHeight: clampNumber(readStorageRaw(storage, 'lineHeight'), 1.2, 2.0, DEFAULT_PREFS.lineHeight),
     compactGrouping: readBoolean('compactGrouping', DEFAULT_PREFS.compactGrouping),
@@ -148,6 +151,7 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
     'theme',
     'layout',
     'chatStyle',
+    'quoteColor',
     'fontScale',
     'lineHeight',
     'compactGrouping',
@@ -203,6 +207,7 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
     root.dataset.stdcTheme = state.resolvedTheme;
     root.dataset.stdcLayout = state.resolvedLayout;
     root.dataset.stdcChatStyle = state.chatStyle;
+    root.dataset.stdcQuote = state.quoteColor;
     root.dataset.stdcMobilePane = state.mobilePane;
     root.dataset.stdcInspector = state.inspectorOpen ? 'open' : 'closed';
     root.dataset.stdcSettings = state.settingsOpen ? 'open' : 'closed';
@@ -220,6 +225,7 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
       'stdcTheme',
       'stdcLayout',
       'stdcChatStyle',
+      'stdcQuote',
       'stdcMobilePane',
       'stdcInspector',
       'stdcSettings',
@@ -245,6 +251,7 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
       theme: DEFAULT_PREFS.theme,
       layout: DEFAULT_PREFS.layout,
       chatStyle: DEFAULT_PREFS.chatStyle,
+      quoteColor: DEFAULT_PREFS.quoteColor,
       fontScale: DEFAULT_PREFS.fontScale,
       lineHeight: DEFAULT_PREFS.lineHeight,
       compactGrouping: DEFAULT_PREFS.compactGrouping,

@@ -129,6 +129,7 @@ async function run() {
         stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
         formHeight: document.getElementById('send_form')?.getBoundingClientRect().height,
         quoteColor: getComputedStyle(document.querySelector('#chat .mes_text q')).color,
+        bodyColor: getComputedStyle(document.querySelector('#chat .mes_text')).color,
         placeholderAlign: getComputedStyle(document.getElementById('send_textarea')).textAlign,
       }));
       assert.equal(chatStats.heroTitle, '鱼丸');
@@ -142,6 +143,7 @@ async function run() {
       assert.equal(chatStats.stopDisplay, 'none', '空闲态无内联样式的 #mes_stop 必须隐藏');
       assert.ok(chatStats.formHeight <= 56, `空胶囊输入栏高度应紧致单行 (<=56px)，实测=${chatStats.formHeight}`);
       assert.notEqual(chatStats.quoteColor, 'rgb(111, 133, 253)', '旧主题刺眼蓝色引号不可渗入正文');
+      assert.notEqual(chatStats.quoteColor, chatStats.bodyColor, `角色台词必须具备独立高亮配色 (body=${chatStats.bodyColor}, quote=${chatStats.quoteColor})`);
       assert.equal(chatStats.placeholderAlign, 'left', '输入框文本与占位符必须左对齐');
     });
 
@@ -339,12 +341,22 @@ async function run() {
         const userMes = document.querySelector('#chat .mes[is_user="true"]');
         const userBlockBox = userMes?.querySelector('.mes_block')?.getBoundingClientRect();
         const userAvatarBox = userMes?.querySelector('.mesAvatarWrapper')?.getBoundingClientRect();
+        const userNameHidden = userMes
+          ? getComputedStyle(userMes.querySelector('.name_text')).display === 'none'
+          : false;
+        const qEl = document.querySelector('#chat .mes[is_user="false"] .mes_text q');
+        const bodyEl = qEl?.closest('.mes_text');
+        const headerTopHit = Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-chat-header'));
+        const toastEl = document.querySelector('#toast-container > .toast');
+        if (toastEl) toastEl.hidden = false;
+        const toastStyle = toastEl ? getComputedStyle(toastEl) : null;
+        const toastBox = toastEl ? toastEl.getBoundingClientRect() : null;
         return {
           topTogglesVisible: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
             .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
           stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
           formHeight: document.getElementById('send_form').getBoundingClientRect().height,
-          headerTopHit: Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-chat-header')),
+          headerTopHit,
           aiTextFullWidth: Boolean(aiTextBox && aiTextBox.width >= chatBox.width - 40),
           aiLeftMargin: aiTextBox ? Math.round(aiTextBox.left - chatBox.left) : 999,
           userRightAligned: Boolean(
@@ -352,6 +364,15 @@ async function run() {
             userAvatarBox.left > userBlockBox.left &&
             userBlockBox.left >= chatBox.left + 40
           ),
+          userNameHidden,
+          quoteDistinct: Boolean(qEl && bodyEl && getComputedStyle(qEl).color !== getComputedStyle(bodyEl).color),
+          toastDiscordStyled: Boolean(
+            toastStyle &&
+            toastStyle.backgroundImage === 'none' &&
+            toastStyle.backgroundColor !== 'rgb(64, 146, 170)' &&
+            parseFloat(toastStyle.borderRadius) >= 14
+          ),
+          toastFitsViewport: Boolean(toastBox && toastBox.left >= 8 && toastBox.right <= window.innerWidth - 8 && toastBox.top >= 56),
         };
       });
       assert.equal(mChatCheck.topTogglesVisible, 0, '手机端聊天页绝对不可露出原生顶栏图标');
@@ -361,7 +382,15 @@ async function run() {
       assert.equal(mChatCheck.aiTextFullWidth, true, `AI 正文必须满版输出，不可被左侧头像占掉宽死区 (leftMargin=${mChatCheck.aiLeftMargin})`);
       assert.ok(mChatCheck.aiLeftMargin <= 20, `AI 正文左侧留白应 <=20px，实测=${mChatCheck.aiLeftMargin}`);
       assert.equal(mChatCheck.userRightAligned, true, '一问一答模式下用户气泡应靠右排布');
+      assert.equal(mChatCheck.userNameHidden, true, '用户气泡不应显示用户名称');
+      assert.equal(mChatCheck.quoteDistinct, true, '角色台词应渲染独立高亮颜色');
+      assert.equal(mChatCheck.toastDiscordStyled, true, '弹出消息通知 (toastr) 必须切换为 Discord 卡片样式');
+      assert.equal(mChatCheck.toastFitsViewport, true, '手机端弹出通知必须完整落在顶栏下方与视口边界内，绝不可右侧溢出');
       await snap(mPage, 'mobile-chat-onyx.png');
+      await mPage.evaluate(() => {
+        const t = document.querySelector('#toast-container > .toast');
+        if (t) t.hidden = true;
+      });
 
       // 点击聊天页顶栏头像打开 Bottom Sheet 资料卡并校验无遮挡
       await mPage.click('.stdc-header-identity');

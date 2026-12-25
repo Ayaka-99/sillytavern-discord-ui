@@ -81,7 +81,7 @@ html[data-stdc-enabled="on"][data-stdc-theme="dark"] {
   --stdc-text-primary: #f2f3f5;
   --stdc-text-secondary: #b5bac1;
   --stdc-text-muted: #949ba4;
-  --stdc-quote-text: #e6e9f5;
+  --stdc-quote-text: #f4cf96;
   --stdc-code-bg: #1e1f22;
   --stdc-quote-border: #4e5058;
   --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -111,7 +111,7 @@ html[data-stdc-enabled="on"][data-stdc-theme="onyx"] {
   --stdc-text-primary: #f2f3f5;
   --stdc-text-secondary: #a7abb6;
   --stdc-text-muted: #7f8490;
-  --stdc-quote-text: #eceff8;
+  --stdc-quote-text: #f5d29c;
   --stdc-code-bg: #0f1014;
   --stdc-quote-border: #3d404c;
   --stdc-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.68);
@@ -141,7 +141,7 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"] {
   --stdc-text-primary: #060607;
   --stdc-text-secondary: #4e5058;
   --stdc-text-muted: #5c5e66;
-  --stdc-quote-text: #1c1e26;
+  --stdc-quote-text: #9a5a12;
   --stdc-code-bg: #f2f3f5;
   --stdc-quote-border: #c4c9ce;
   --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.14);
@@ -149,6 +149,17 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"] {
   --stdc-scrollbar: transparent;
   --stdc-scrollbar-thumb: #c4c9ce;
 }
+
+/* 角色台词（<q>）独立高亮配色预设（深浅主题自动匹配对比度） */
+html[data-stdc-enabled="on"][data-stdc-quote="blurple"] { --stdc-quote-text: #aebcff; }
+html[data-stdc-enabled="on"][data-stdc-quote="mint"]    { --stdc-quote-text: #8ce4b8; }
+html[data-stdc-enabled="on"][data-stdc-quote="rose"]    { --stdc-quote-text: #f5b4c8; }
+html[data-stdc-enabled="on"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-text-primary); }
+
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="blurple"] { --stdc-quote-text: #3f4cc8; }
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="mint"]    { --stdc-quote-text: #157347; }
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="rose"]    { --stdc-quote-text: #b42d5e; }
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-text-primary); }
 
 /* 统一覆写酒馆原生 --SmartTheme* 变量，彻底隔绝旧主题配色渗入正文、引号与原生控件 */
 html[data-stdc-enabled="on"],
