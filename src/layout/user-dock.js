@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.8.3';
-import { createAvatarElement } from './shell.js?v=0.8.3';
+import { svgIcon } from '../core/icons.js?v=0.8.4';
+import { createAvatarElement } from './shell.js?v=0.8.4';
 
 const THEME_CYCLE = ['dark', 'onyx', 'light'];
 const THEME_META = {

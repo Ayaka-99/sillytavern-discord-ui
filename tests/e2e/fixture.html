@@ -414,6 +414,8 @@
             name: '鱼丸',
             is_user: false,
             send_date: 'February 12, 2026 12:19am',
+            timer: '6.4s',
+            tokens: '312t',
             mes: '雨点顺着落地窗滑下来，收银台边的小锅冒着热气。她抬头看了你一眼，顺手递来一张纸巾。',
             reasoning: '场景定调：凌晨便利店雨夜，保持温柔、慢节奏且带画面细节的开场。',
           },
@@ -421,18 +423,23 @@
             name: '鱼丸',
             is_user: false,
             send_date: 'February 12, 2026 12:20am',
+            timer: '3.1s',
+            tokens: '96t',
             mes: '<q>“外头风这么大，怎么又不带伞？萝卜刚炖透，先喝口热汤吧。”</q>',
           },
           {
             name: 'Laenc.',
             is_user: true,
             send_date: 'February 12, 2026 12:22am',
+            tokens: '48t',
             mes: '我抖了抖外套上的雨水，在吧台边坐下：“刚加班完赶末班车，刚好路过你这里还亮着灯。”',
           },
           {
             name: '鱼丸',
             is_user: false,
             send_date: 'February 13, 2026 09:05am',
+            timer: '14.2s',
+            tokens: '842t',
             mes: '第二天清晨阳光照进店里，柜台上还留着昨晚没聊完的咖啡杯和一张手写便利贴。',
           },
         ],
@@ -457,18 +464,23 @@
             name: 'Atlas',
             is_user: false,
             send_date: 'February 12, 2026 12:19am',
+            timer: '8.7s',
+            tokens: '426t',
             mes: '星际咖啡馆今日正常营业，全员在线。吧台后面飘着刚烘好的耶加雪菲香气，落地窗外能看到整个停机坪的灯带缓缓亮起。',
           },
           {
             name: 'Laenc.',
             is_user: true,
             send_date: 'February 12, 2026 12:20am',
+            tokens: '32t',
             mes: '给我来一杯热手冲吧，刚下班。',
           },
           {
             name: '林浅',
             is_user: false,
             send_date: 'February 12, 2026 12:21am',
+            timer: '14.2s',
+            tokens: '842t',
             mes: '刚洗完一卷黑白胶片，正好过来蹭杯手冲。<q>“你今天看上去精神还不错嘛，桌边刚好空着靠窗的位置。”</q>',
           },
         ],
@@ -513,7 +525,9 @@
           mes.innerHTML = `
             <div class="mesAvatarWrapper">
               <div class="avatar"><img src="${avatarFile}" alt="${m.name}"></div>
-              <span class="mesIDDisplay">#${idx}</span>
+              <div class="mesIDDisplay">#${idx}</div>
+              <div class="mes_timer" title="生成耗时 ${m.timer || ''}">${m.timer || ''}</div>
+              <div class="tokenCounterDisplay">${m.tokens || ''}</div>
             </div>
             <div class="mes_block">
               <div class="ch_name">
@@ -696,6 +710,6 @@
       }
     });
   </script>
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.8.3.js"></script>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.8.4.js"></script>
 </body>
 </html>

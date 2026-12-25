@@ -1,6 +1,6 @@
-import { svgIcon } from '../core/icons.js?v=0.8.3';
-import { formatChannelLabel } from '../core/time-format.js?v=0.8.3';
-import { createAvatarElement } from './shell.js?v=0.8.3';
+import { svgIcon } from '../core/icons.js?v=0.8.4';
+import { formatChannelLabel } from '../core/time-format.js?v=0.8.4';
+import { createAvatarElement } from './shell.js?v=0.8.4';
 
 export function mountChatHeader({
   container,

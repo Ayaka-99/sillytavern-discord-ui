@@ -407,6 +407,44 @@ async function run() {
       assert.equal(mChatCheck.softProseColor, 'rgb(207, 212, 220)', `Onyx 默认正文应采用护眼柔和灰白，实测=${mChatCheck.softProseColor}`);
       assert.equal(mChatCheck.toastDiscordStyled, true, '弹出消息通知 (toastr) 必须切换为 Discord 卡片样式');
       assert.equal(mChatCheck.toastFitsViewport, true, '手机端弹出通知必须完整落在顶栏下方与视口边界内，绝不可右侧溢出');
+      // 校验原生楼层号 / 生成计时器 / 符元数完整可见，并实时响应 body.no-* 开关
+      const metaCheck = await mPage.evaluate(() => {
+        const lastAi = document.querySelector('#chat .mes[is_user="false"]:last-of-type');
+        const userMes = document.querySelector('#chat .mes[is_user="true"]');
+        const aiMeta = lastAi?.querySelector(':scope > .stdc-mes-meta');
+        const aiId = aiMeta?.querySelector('.mesIDDisplay');
+        const aiTimer = aiMeta?.querySelector('.mes_timer');
+        const aiTokens = aiMeta?.querySelector('.tokenCounterDisplay');
+        const userTimer = userMes?.querySelector(':scope > .stdc-mes-meta .mes_timer');
+        const userTokens = userMes?.querySelector(':scope > .stdc-mes-meta .tokenCounterDisplay');
+        const initial = {
+          aiMetaVisible: Boolean(aiMeta && aiMeta.getBoundingClientRect().height > 0),
+          aiIdText: aiId?.textContent?.trim(),
+          aiTimerText: aiTimer?.textContent?.trim(),
+          aiTimerVisible: Boolean(aiTimer && aiTimer.getBoundingClientRect().width > 0 && aiTimer.getBoundingClientRect().height > 0),
+          aiTokensText: aiTokens?.textContent?.trim(),
+          aiTokensVisible: Boolean(aiTokens && aiTokens.getBoundingClientRect().width > 0 && aiTokens.getBoundingClientRect().height > 0),
+          userEmptyTimerHidden: Boolean(userTimer && getComputedStyle(userTimer).display === 'none'),
+          userTokensVisible: Boolean(userTokens && userTokens.getBoundingClientRect().width > 0),
+        };
+        document.body.classList.add('no-timer');
+        const timerHiddenWhenDisabled = getComputedStyle(aiTimer).display === 'none'
+          && getComputedStyle(aiTokens).display !== 'none';
+        document.body.classList.add('no-mesIDDisplay', 'no-tokenCount');
+        const metaCollapsedWhenAllOff = getComputedStyle(aiMeta).display === 'none';
+        document.body.classList.remove('no-timer', 'no-mesIDDisplay', 'no-tokenCount');
+        return { ...initial, timerHiddenWhenDisabled, metaCollapsedWhenAllOff };
+      });
+      assert.equal(metaCheck.aiMetaVisible, true, 'AI 消息底部应渲染楼层/计时/符元信息行');
+      assert.equal(metaCheck.aiTimerText, '14.2s', `生成计时器文本应保持酒馆原生值，实测=${metaCheck.aiTimerText}`);
+      assert.equal(metaCheck.aiTimerVisible, true, '生成计时器必须清晰可见');
+      assert.equal(metaCheck.aiTokensText, '842t', `符元数文本应保持酒馆原生值，实测=${metaCheck.aiTokensText}`);
+      assert.equal(metaCheck.aiTokensVisible, true, '符元数必须清晰可见');
+      assert.equal(metaCheck.userEmptyTimerHidden, true, '无计时器的用户消息不可显示空白计时胶囊');
+      assert.equal(metaCheck.userTokensVisible, true, '用户消息符元数应可见');
+      assert.equal(metaCheck.timerHiddenWhenDisabled, true, '关闭计时器开关 (body.no-timer) 时仅隐藏计时器并保留符元数');
+      assert.equal(metaCheck.metaCollapsedWhenAllOff, true, '全部开关关闭时信息行必须彻底折叠为 display:none');
+
       // 滚动到底部，确认最后一条 AI 回复的「重生 / ‹ 1/3 › / 编辑 / 删除」完整露在输入框上方不被遮挡
       await mPage.evaluate(() => {
         const chatEl = document.getElementById('chat');

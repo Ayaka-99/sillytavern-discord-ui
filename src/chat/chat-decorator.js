@@ -1,11 +1,11 @@
-import { svgIcon } from '../core/icons.js?v=0.8.3';
+import { svgIcon } from '../core/icons.js?v=0.8.4';
 import {
   formatChannelLabel,
   formatDateDividerZh,
   formatMessageTimeZh,
   parseStTimestamp,
-} from '../core/time-format.js?v=0.8.3';
-import { createAvatarElement } from '../layout/shell.js?v=0.8.3';
+} from '../core/time-format.js?v=0.8.4';
+import { createAvatarElement } from '../layout/shell.js?v=0.8.4';
 
 const GROUP_WINDOW_MS = 7 * 60_000;
 
@@ -23,6 +23,7 @@ export function mountChatDecorator({
   let extraDismissBound = null;
   let activeMoreMenu = null;
   let activeMoreAnchor = null;
+  const movedMetaNodes = new Map();
 
   const EXTRA_MENU_MAP = [
     ['mes_create_branch', 'branch', '创建分支'],
@@ -200,6 +201,67 @@ export function mountChatDecorator({
       onClick(btn);
     });
     return btn;
+  }
+
+  function cleanupStaleMetaNodes() {
+    for (const [node, marker] of movedMetaNodes.entries()) {
+      if (!node.isConnected) {
+        marker.remove();
+        movedMetaNodes.delete(node);
+      }
+    }
+  }
+
+  function restoreMovedMetaNodes() {
+    for (const [node, marker] of movedMetaNodes.entries()) {
+      if (node.isConnected && marker.parentNode) {
+        marker.parentNode.insertBefore(node, marker);
+      }
+      marker.remove();
+    }
+    movedMetaNodes.clear();
+  }
+
+  function syncMessageMeta(mesEl, { isUser, isSystem }) {
+    if (isSystem) {
+      mesEl.querySelector(':scope > .stdc-mes-meta')?.remove();
+      return;
+    }
+
+    const selectors = ['.mesIDDisplay', '.mes_timer', '.tokenCounterDisplay'];
+    const nodes = selectors
+      .map((sel) => mesEl.querySelector(sel))
+      .filter(Boolean);
+    if (nodes.length === 0) return;
+
+    let metaRow = mesEl.querySelector(':scope > .stdc-mes-meta');
+    if (!metaRow) {
+      metaRow = doc.createElement('div');
+      metaRow.className = 'stdc-mes-meta';
+      const actionBar = mesEl.querySelector(':scope > .stdc-mes-actions');
+      if (actionBar) {
+        actionBar.before(metaRow);
+      } else {
+        mesEl.appendChild(metaRow);
+      }
+    }
+    metaRow.classList.toggle('is-user', isUser);
+
+    for (const node of nodes) {
+      if (!movedMetaNodes.has(node) && !metaRow.contains(node)) {
+        const marker = doc.createComment('stdc-meta-return');
+        node.before(marker);
+        movedMetaNodes.set(node, marker);
+      }
+    }
+
+    const sameOrder = metaRow.children.length === nodes.length
+      && nodes.every((node, idx) => metaRow.children[idx] === node);
+    if (!sameOrder) {
+      for (const node of nodes) {
+        metaRow.appendChild(node);
+      }
+    }
   }
 
   function syncMessageActions(mesEl, { isUser, isSystem, isLastAi, isLastMes, chatArray }) {
@@ -413,6 +475,7 @@ export function mountChatDecorator({
     const chatEl = doc.getElementById('chat');
     if (!chatEl) return;
 
+    cleanupStaleMetaNodes();
     ensureHeroAndEmptyState(chatEl);
 
     const ctx = bridge.getContext();
@@ -509,7 +572,10 @@ export function mountChatDecorator({
         }
       }
 
-      // 4. 挂载一键操作栏（重生 / Swipe / 编辑 / 复制 / 删除 / 更多）
+      // 4. 挂载原生消息元信息（楼层号 / 生成计时器 / 符元数，保留原节点实时流式更新）
+      syncMessageMeta(mesEl, { isUser, isSystem });
+
+      // 5. 挂载一键操作栏（重生 / Swipe / 编辑 / 复制 / 删除 / 更多）
       syncMessageActions(mesEl, {
         isUser,
         isSystem,
@@ -606,6 +672,7 @@ export function mountChatDecorator({
       extraDismissBound = null;
     }
     closeMoreMenu();
+    restoreMovedMetaNodes();
     if (jumpBottomBtn) {
       jumpBottomBtn.remove();
       jumpBottomBtn = null;
@@ -613,7 +680,7 @@ export function mountChatDecorator({
     const chatEl = doc.getElementById('chat');
     if (chatEl) {
       chatEl.querySelector(':scope > #stdc-chat-hero')?.remove();
-      for (const el of chatEl.querySelectorAll('.stdc-date-divider, .stdc-role-badge, .stdc-time-badge, .stdc-mes-actions')) {
+      for (const el of chatEl.querySelectorAll('.stdc-date-divider, .stdc-role-badge, .stdc-time-badge, .stdc-mes-meta, .stdc-mes-actions')) {
         el.remove();
       }
       for (const mes of chatEl.querySelectorAll('.mes.stdc-mes-grouped, .mes.stdc-extra-open')) {
