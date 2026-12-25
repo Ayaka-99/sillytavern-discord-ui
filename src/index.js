@@ -1,17 +1,17 @@
-import { createStore } from './core/state.js';
-import { createDomMover } from './core/dom-mover.js';
-import { createStBridge } from './core/st-bridge.js';
-import { svgIcon } from './core/icons.js';
-import { createShell } from './layout/shell.js';
-import { mountGuildRail } from './layout/rail.js';
-import { mountChannelList } from './layout/channel-list.js';
-import { mountUserDock } from './layout/user-dock.js';
-import { mountChatHeader } from './layout/chat-header.js';
-import { mountInspector } from './layout/inspector.js';
-import { mountChatDecorator } from './chat/chat-decorator.js';
-import { mountComposerEnhance } from './chat/composer-enhance.js';
-import { mountSettingsOverlay } from './settings/settings-overlay.js';
-import { mountViewportGuard } from './mobile/viewport-guard.js';
+import { createStore } from './core/state.js?v=0.3.0';
+import { createDomMover } from './core/dom-mover.js?v=0.3.0';
+import { createStBridge } from './core/st-bridge.js?v=0.3.0';
+import { svgIcon } from './core/icons.js?v=0.3.0';
+import { createShell } from './layout/shell.js?v=0.3.0';
+import { mountGuildRail } from './layout/rail.js?v=0.3.0';
+import { mountChannelList } from './layout/channel-list.js?v=0.3.0';
+import { mountUserDock } from './layout/user-dock.js?v=0.3.0';
+import { mountChatHeader } from './layout/chat-header.js?v=0.3.0';
+import { mountInspector } from './layout/inspector.js?v=0.3.0';
+import { mountChatDecorator } from './chat/chat-decorator.js?v=0.3.0';
+import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.3.0';
+import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.3.0';
+import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.3.0';
 
 const STYLE_FILES = [
   '../styles/tokens.css',
@@ -39,7 +39,7 @@ function injectStyles(doc, version) {
   return links;
 }
 
-export async function startStDiscord({ version = '0.2.0', safety, win = globalThis.window } = {}) {
+export async function startStDiscord({ version = '0.3.0', safety, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc?.body) {
     await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
@@ -54,6 +54,9 @@ export async function startStDiscord({ version = '0.2.0', safety, win = globalTh
   })();
 
   const store = createStore({ storage, win });
+  if (String(store.get('railSelection') || '').startsWith('tag:')) {
+    store.set({ railSelection: 'dm' });
+  }
   const domMover = createDomMover(doc);
   const bridge = createStBridge(win);
   const styleLinks = injectStyles(doc, version);
@@ -241,7 +244,7 @@ export async function startStDiscord({ version = '0.2.0', safety, win = globalTh
     onOpenChat: handleOpenChat,
     onOpenInspector: (entity, kind) => handleToggleInspector(entity, kind),
     onOpenCreateMenu: openCreateMenu,
-    onRecentLoaded: (avatars) => rail.setRecentAvatars(avatars),
+    onRecentLoaded: (meta) => rail.setRecentMeta(meta),
   });
 
   const userDock = mountUserDock({

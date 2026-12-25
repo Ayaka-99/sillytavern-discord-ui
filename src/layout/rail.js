@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js';
-import { createAvatarElement } from './shell.js';
+import { svgIcon } from '../core/icons.js?v=0.3.0';
+import { createAvatarElement } from './shell.js?v=0.3.0';
 
 export function mountGuildRail({
   container,
@@ -10,9 +10,11 @@ export function mountGuildRail({
   onOpenCreateMenu,
 }) {
   let recentAvatarOrder = [];
+  let recentSaveCounts = new Map();
 
-  function setRecentAvatars(avatars) {
+  function setRecentMeta({ avatars = [], saveCounts = null } = {}) {
     recentAvatarOrder = Array.isArray(avatars) ? avatars.filter(Boolean) : [];
+    recentSaveCounts = saveCounts instanceof Map ? saveCounts : new Map();
     render();
   }
   function createRailItem({
@@ -55,11 +57,10 @@ export function mountGuildRail({
   }
 
   function render() {
-    const selection = store.get('railSelection') || 'dm';
+    const rawSelection = store.get('railSelection') || 'dm';
+    const selection = rawSelection.startsWith('tag:') ? 'dm' : rawSelection;
     const characters = bridge.getCharacters();
     const groups = bridge.getGroups();
-    const tags = bridge.getTags();
-    const tagMap = bridge.getTagMap();
     const activeEntity = bridge.getActiveEntity();
 
     container.textContent = '';
@@ -87,7 +88,7 @@ export function mountGuildRail({
     divider1.className = 'stdc-rail-sep';
     scroll.appendChild(divider1);
 
-    // 2. 角色服务器轨道：收藏角色优先，其次按近期对话顺序与最近对话时间展示活跃角色头像
+    // 2. 左侧纯角色/群聊头像服务器栏：收藏优先，其次按近期对话顺序与最近聊天时间排列（彻底移除低效占位标签文件夹）
     const favChars = characters.filter((c) => bridge.isFavCharacter(c));
     const favSet = new Set(favChars.map((c) => c.avatar));
     const recentRank = new Map(recentAvatarOrder.map((av, idx) => [av, idx]));
@@ -99,11 +100,12 @@ export function mountGuildRail({
         if (ra !== rb) return ra - rb;
         return (Number(b.date_last_chat) || 0) - (Number(a.date_last_chat) || 0);
       });
-    const railChars = [...favChars, ...recentChars].slice(0, 16);
+    const railChars = [...favChars, ...recentChars].slice(0, 18);
 
     for (const char of railChars) {
       const key = `char:${char.avatar}`;
       const isActiveChat = activeEntity?.kind === 'character' && activeEntity.avatar === char.avatar;
+      const saveCount = recentSaveCounts.get(char.avatar) || 0;
       const av = createAvatarElement(doc, {
         url: bridge.getAvatarUrl(char.avatar),
         name: char.name,
@@ -113,9 +115,10 @@ export function mountGuildRail({
       scroll.appendChild(
         createRailItem({
           key,
-          title: `角色 · ${char.name}`,
+          title: saveCount > 1 ? `角色 · ${char.name} (${saveCount} 个近期存档)` : `角色 · ${char.name}`,
           selected: selection === key,
           unread: isActiveChat && selection !== key,
+          badge: saveCount > 1 ? saveCount : null,
           contentEl: av,
           onClick: () => onSelectRail(key),
         }),
@@ -153,70 +156,7 @@ export function mountGuildRail({
       );
     }
 
-    // 4. 标签文件夹（仅收录 ≥2 位角色的聚合标签，渲染 Discord 2×2 缩略头像网格，避免单卡自带标签刷屏）
-    const tagMembers = new Map();
-    const charByAvatar = new Map(characters.map((c) => [c.avatar, c]));
-    for (const [entityKey, tagIds] of Object.entries(tagMap)) {
-      if (!Array.isArray(tagIds)) continue;
-      const ch = charByAvatar.get(entityKey);
-      if (!ch) continue;
-      for (const tid of tagIds) {
-        const sid = String(tid);
-        let list = tagMembers.get(sid);
-        if (!list) {
-          list = [];
-          tagMembers.set(sid, list);
-        }
-        list.push(ch);
-      }
-    }
-    const populatedTags = tags
-      .filter((t) => (tagMembers.get(String(t.id))?.length || 0) >= 2)
-      .sort((a, b) => (tagMembers.get(String(b.id))?.length || 0) - (tagMembers.get(String(a.id))?.length || 0))
-      .slice(0, 6);
-
-    if (populatedTags.length > 0) {
-      const sep = doc.createElement('div');
-      sep.className = 'stdc-rail-sep';
-      scroll.appendChild(sep);
-
-      for (const tag of populatedTags) {
-        const key = `tag:${tag.id}`;
-        const members = tagMembers.get(String(tag.id)) || [];
-        const folder = doc.createElement('span');
-        folder.className = 'stdc-rail-folder';
-        if (tag.color) folder.style.setProperty('--folder-accent', tag.color);
-        for (const member of members.slice(0, 4)) {
-          const mini = doc.createElement('span');
-          mini.className = 'stdc-rail-folder-mini';
-          const url = bridge.getAvatarUrl(member.avatar);
-          if (url) {
-            const img = doc.createElement('img');
-            img.src = url;
-            img.alt = '';
-            img.loading = 'lazy';
-            mini.appendChild(img);
-          } else {
-            mini.textContent = Array.from(String(member.name || '?'))[0] || '?';
-          }
-          folder.appendChild(mini);
-        }
-
-        scroll.appendChild(
-          createRailItem({
-            key,
-            title: `标签文件夹 · ${tag.name} (${members.length} 位角色)`,
-            selected: selection === key,
-            badge: members.length,
-            contentEl: folder,
-            extraClass: 'stdc-rail-item--folder',
-            onClick: () => onSelectRail(key),
-          }),
-        );
-      }
-    }
-
-    // 5. 底部快速新建/导入角色卡按钮
+    // 4. 底部快速新建/导入角色卡按钮
     const sepBottom = doc.createElement('div');
     sepBottom.className = 'stdc-rail-sep';
     scroll.appendChild(sepBottom);
@@ -240,5 +180,5 @@ export function mountGuildRail({
   }
 
   render();
-  return { render, setRecentAvatars };
+  return { render, setRecentMeta };
 }

@@ -19,15 +19,19 @@ html[data-stdc-enabled="on"] #bg1,
 html[data-stdc-enabled="on"] #bg_custom,
 html[data-stdc-enabled="on"] #bg_animation,
 html[data-stdc-enabled="on"] #sheldheader,
-html[data-stdc-enabled="on"] #top-settings-holder > .drawer > .drawer-toggle,
-html[data-stdc-enabled="on"] #top-settings-holder > .drawer-toggle {
+html[data-stdc-enabled="on"] #top-settings-holder .drawer-toggle,
+html[data-stdc-enabled="on"] #top-settings-holder .drawer-icon {
   display: none !important;
   visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
   pointer-events: none !important;
   opacity: 0 !important;
 }
 
-html[data-stdc-enabled="on"] #top-settings-holder {
+html[data-stdc-enabled="on"] #top-settings-holder,
+html[data-stdc-enabled="on"] #top-settings-holder > .drawer {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;

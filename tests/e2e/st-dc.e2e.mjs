@@ -85,7 +85,8 @@ async function run() {
         dmRowNames: Array.from(document.querySelectorAll('.stdc-dm-row .stdc-dm-name')).map((el) => el.textContent),
         saveCountBadge: document.querySelector('.stdc-dm-row .stdc-save-count-pill')?.textContent || '',
         railCharCount: document.querySelectorAll('[data-rail-key^="char:"]').length,
-        railSingleTagCount: document.querySelectorAll('[data-rail-key="tag:tag-mystery"]').length,
+        railFolderCount: document.querySelectorAll('[data-rail-key^="tag:"], .stdc-rail-item--folder').length,
+        yuwanRailBadge: document.querySelector('[data-rail-key="char:yuwan.svg"]')?.closest('.stdc-rail-item')?.querySelector('.stdc-rail-badge')?.textContent || '',
       }));
       assert.equal(attrs.enabled, 'on');
       assert.equal(attrs.theme, 'dark');
@@ -96,7 +97,8 @@ async function run() {
       assert.equal(attrs.dmRowNames.filter((n) => n === '鱼丸').length, 1, '近期对话必须按角色去重，不可重复刷屏同一角色');
       assert.equal(attrs.saveCountBadge, '2存档', '多存档角色应展示紧凑存档数胶囊');
       assert.equal(attrs.railCharCount, 4, '左侧轨道应展示所有活跃角色头像（含非收藏角色）');
-      assert.equal(attrs.railSingleTagCount, 0, '单角色自带标签不可刷屏左侧轨道');
+      assert.equal(attrs.railFolderCount, 0, '左侧轨道绝不可出现占位标签文件夹');
+      assert.equal(attrs.yuwanRailBadge, '2', '多存档角色在左侧头像应显示红底存档数角标');
       const typo = await page.evaluate(() => ({
         scale: document.documentElement.style.getPropertyValue('--stdc-font-scale'),
         lh: document.documentElement.style.getPropertyValue('--stdc-line-height'),

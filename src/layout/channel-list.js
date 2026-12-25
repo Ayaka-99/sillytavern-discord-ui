@@ -1,12 +1,12 @@
-import { svgIcon } from '../core/icons.js';
+import { svgIcon } from '../core/icons.js?v=0.3.0';
 import {
   buildChatBranchTree,
   formatChannelLabel,
   formatRelativeZh,
   stripJsonlExt,
-} from '../core/time-format.js';
-import { stripMarkup } from '../core/search-utils.js';
-import { createAvatarElement } from './shell.js';
+} from '../core/time-format.js?v=0.3.0';
+import { stripMarkup } from '../core/search-utils.js?v=0.3.0';
+import { createAvatarElement } from './shell.js?v=0.3.0';
 
 export function dedupeRecentByEntity(items) {
   const byEntity = new Map();
@@ -51,14 +51,15 @@ export function mountChannelList({
     recentCache = { ...result, loaded: true };
     if (result.ok && Array.isArray(result.items)) {
       const avatars = [];
-      const seen = new Set();
+      const saveCounts = new Map();
       for (const item of result.items) {
-        if (item.kind === 'character' && item.avatar && !seen.has(item.avatar)) {
-          seen.add(item.avatar);
-          avatars.push(item.avatar);
+        if (item.kind === 'character' && item.avatar) {
+          const prev = saveCounts.get(item.avatar) || 0;
+          if (prev === 0) avatars.push(item.avatar);
+          saveCounts.set(item.avatar, prev + 1);
         }
       }
-      onRecentLoaded?.(avatars);
+      onRecentLoaded?.({ avatars, saveCounts });
     }
     if (store.get('railSelection') === 'dm') render();
   }
@@ -761,16 +762,12 @@ export function mountChannelList({
   }
 
   function render() {
-    const selection = store.get('railSelection') || 'dm';
+    const rawSelection = store.get('railSelection') || 'dm';
+    const selection = rawSelection.startsWith('tag:') ? 'dm' : rawSelection;
     container.textContent = '';
 
     if (selection.startsWith('char:') || selection.startsWith('group:')) {
       renderChannelView(selection);
-      return;
-    }
-
-    if (selection.startsWith('tag:')) {
-      renderTagView(selection);
       return;
     }
 
