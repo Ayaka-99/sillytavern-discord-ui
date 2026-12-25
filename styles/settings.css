@@ -122,10 +122,11 @@
   cursor: pointer;
 }
 .stdc-settings-esc-circle {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  border: 2px solid var(--stdc-border-strong);
+  border: none;
+  background: var(--stdc-bg-btn);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -133,7 +134,7 @@
   transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
 }
 .stdc-settings-esc:hover .stdc-settings-esc-circle {
-  background: var(--stdc-bg-hover);
+  background: var(--stdc-bg-active);
   color: var(--stdc-text-primary);
 }
 .stdc-settings-esc-label {
@@ -145,6 +146,18 @@
   flex: 1;
   overflow-y: auto;
   padding: 20px 24px 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--stdc-scrollbar-thumb) transparent;
+}
+.stdc-settings-stage::-webkit-scrollbar {
+  width: 5px;
+}
+.stdc-settings-stage::-webkit-scrollbar-track {
+  background: transparent;
+}
+.stdc-settings-stage::-webkit-scrollbar-thumb {
+  background: var(--stdc-scrollbar-thumb);
+  border-radius: 9999px;
 }
 
 /* ST-DC 自有外观设置表单 */
@@ -152,14 +165,15 @@
   max-width: 720px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
 }
 
 .stdc-settings-block {
   background: var(--stdc-bg-card);
-  border: 1px solid var(--stdc-border);
-  border-radius: var(--stdc-radius-md);
-  padding: 16px 18px;
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-radius: var(--stdc-radius-lg);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -233,24 +247,28 @@
 .stdc-seg-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--stdc-radius-pill);
+  background: var(--stdc-bg-well);
 }
 .stdc-seg-btn {
   appearance: none;
   flex: 1;
-  min-width: 110px;
-  padding: 9px 12px;
-  border-radius: var(--stdc-radius-sm);
-  border: 1px solid var(--stdc-border-strong);
-  background: var(--stdc-bg-elevated);
+  min-width: 100px;
+  padding: 9px 14px;
+  border-radius: var(--stdc-radius-pill);
+  border: none;
+  background: transparent;
   color: var(--stdc-text-secondary);
   font: 600 13px/1 var(--stdc-font-sans);
   cursor: pointer;
+  transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
 }
 .stdc-seg-btn.is-selected {
   background: var(--stdc-brand);
-  border-color: var(--stdc-brand);
   color: #ffffff;
+  box-shadow: 0 2px 10px rgba(88, 101, 242, 0.3);
 }
 
 .stdc-setting-range {
@@ -361,7 +379,7 @@ html[data-stdc-enabled="on"] .stdc-hosted-drawer {
   position: static !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 10px !important;
+  gap: 8px !important;
   visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;
@@ -374,13 +392,13 @@ html[data-stdc-enabled="on"] .stdc-hosted-drawer {
   right: auto !important;
   bottom: auto !important;
   margin: 0 !important;
-  padding: 16px !important;
+  padding: 18px !important;
   transform: none !important;
   background: var(--stdc-bg-card) !important;
   color: var(--stdc-text-primary) !important;
-  border: 1px solid var(--stdc-border) !important;
-  border-radius: var(--stdc-radius-md) !important;
-  box-shadow: none !important;
+  border: none !important;
+  border-radius: 20px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
   backdrop-filter: none !important;
   overflow: visible !important;
   font-family: var(--stdc-font-sans) !important;
@@ -394,13 +412,69 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"] .stdc-hosted-drawer {
   color-scheme: light;
 }
 
+/* 彻底保护 FontAwesome 图标字体：禁止任何外层 sans-serif 覆写把 .menu_button.fa-solid 变成空白方框 */
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).fa,
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).fas,
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).fa-solid {
+  font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", FontAwesome !important;
+  font-style: normal !important;
+  font-weight: 900 !important;
+  font-variant: normal !important;
+  line-height: 1 !important;
+  text-rendering: auto !important;
+}
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).far,
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).fa-regular {
+  font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", FontAwesome !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  font-variant: normal !important;
+  line-height: 1 !important;
+  text-rendering: auto !important;
+}
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).fab,
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup, #top-settings-holder) :is(i, span, div, button, a).fa-brands {
+  font-family: "Font Awesome 6 Brands", "Font Awesome 5 Brands" !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  font-variant: normal !important;
+  line-height: 1 !important;
+  text-rendering: auto !important;
+}
+
+/* 修复连接配置行 (<select id="connection_profiles"> + 6 个图标按钮) 在手机端挤成 "<Nc" 的问题 */
+html[data-stdc-enabled="on"] .stdc-hosted-drawer .flex-container:has(> #connection_profiles),
+html[data-stdc-enabled="on"] .stdc-hosted-drawer .flex-container:has(> select ~ .menu_button ~ .menu_button) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html[data-stdc-enabled="on"] .stdc-hosted-drawer .flex-container:has(> #connection_profiles) > #connection_profiles,
+html[data-stdc-enabled="on"] .stdc-hosted-drawer .flex-container:has(> select ~ .menu_button ~ .menu_button) > select {
+  flex: 1 0 100% !important;
+  width: 100% !important;
+  min-width: 100% !important;
+}
+
+html[data-stdc-enabled="on"] .stdc-hosted-drawer .flex-container:has(> input + .manage-api-keys) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html[data-stdc-enabled="on"] .stdc-hosted-drawer .flex-container:has(> input + .manage-api-keys) > input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
 html[data-stdc-enabled="on"] .stdc-hosted-drawer select[multiple] {
   width: 100% !important;
   padding: 6px !important;
 }
 html[data-stdc-enabled="on"] .stdc-hosted-drawer select[multiple] option {
-  padding: 5px 8px;
-  border-radius: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
   margin-bottom: 2px;
 }
 html[data-stdc-enabled="on"] .stdc-hosted-drawer select[multiple] option:checked {
@@ -408,7 +482,6 @@ html[data-stdc-enabled="on"] .stdc-hosted-drawer select[multiple] option:checked
   color: #ffffff;
 }
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-hosted-drawer :is(select, .select2-container, input[type="search"], input[type="text"]) {
-  width: 100% !important;
   max-width: 100% !important;
 }
 
@@ -422,11 +495,23 @@ html[data-stdc-enabled="on"] .stdc-hosted-drawer :is(h3, h4, h5, label, small, s
   color: inherit;
   text-shadow: none !important;
 }
-html[data-stdc-enabled="on"] .stdc-hosted-drawer small:not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+html[data-stdc-enabled="on"] .stdc-hosted-drawer :is(h3, h4):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+  margin: 6px 0 4px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
   color: var(--stdc-text-secondary) !important;
+  letter-spacing: 0.01em;
+}
+html[data-stdc-enabled="on"] .stdc-hosted-drawer :is(h3, h4):first-child:not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+  margin-top: 0 !important;
+  margin-bottom: 6px !important;
+}
+html[data-stdc-enabled="on"] .stdc-hosted-drawer small:not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+  color: var(--stdc-text-muted) !important;
+  line-height: 1.5;
 }
 
-/* 原生表单控件：扁平 Discord 控件规范（保护第三方 Vue/Tailwind 弹窗不误伤） */
+/* 原生表单控件：柔和色阶凹槽 + 12px 圆角，彻底告别生硬线框感 */
 html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup) :is(
   select,
   textarea,
@@ -437,19 +522,31 @@ html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_po
   input[type="url"],
   .text_pole
 ):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .select2-search__field)) {
-  background: var(--stdc-bg-input) !important;
-  background-color: var(--stdc-bg-input) !important;
+  background: var(--stdc-bg-well) !important;
+  background-color: var(--stdc-bg-well) !important;
   background-image: none !important;
   color: var(--stdc-text-primary) !important;
-  border: 1px solid var(--stdc-border-strong) !important;
-  border-radius: var(--stdc-radius-sm) !important;
-  padding: 7px 10px !important;
-  min-height: 36px;
+  border: 1px solid var(--stdc-border) !important;
+  border-radius: 12px !important;
+  padding: 9px 14px !important;
+  min-height: 42px;
   font-family: var(--stdc-font-sans) !important;
-  font-size: 13.5px !important;
-  box-shadow: none !important;
+  font-size: 14px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14) !important;
   outline: none !important;
   box-sizing: border-box !important;
+  transition: border-color var(--stdc-dur-fast), box-shadow var(--stdc-dur-fast), background-color var(--stdc-dur-fast);
+}
+
+/* 单选下拉框统一柔和自定义箭头（避免原生箭头贴边发尖） */
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup, #dialogue_popup) select:not([multiple]):not([size]):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  padding-right: 36px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23949ba4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 13px center !important;
+  background-size: 14px 14px !important;
 }
 
 html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) :is(
@@ -462,31 +559,66 @@ html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) :is(
   .text_pole
 ):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)):focus {
   border-color: var(--stdc-brand) !important;
-  box-shadow: 0 0 0 2px var(--stdc-brand-soft) !important;
+  box-shadow: 0 0 0 3px var(--stdc-brand-soft) !important;
 }
 
+/* 原生文字按钮：Discord 柔润药丸按钮（无生硬边框，仅用色阶与品牌蓝区分层级） */
 html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) :is(.menu_button, .right_menu_button, button):not(:where(.stdc-wi-dash *, .dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
-  background: var(--stdc-bg-elevated) !important;
+  background: var(--stdc-bg-btn) !important;
   background-image: none !important;
   color: var(--stdc-text-primary) !important;
-  border: 1px solid var(--stdc-border-strong) !important;
-  border-radius: var(--stdc-radius-sm) !important;
-  min-height: 34px;
-  padding: 5px 10px;
-  font-family: var(--stdc-font-sans) !important;
-  font-size: 13px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--stdc-radius-pill) !important;
+  min-height: 38px;
+  padding: 6px 16px;
+  font-size: 13.5px !important;
+  font-weight: 600;
   box-shadow: none !important;
   text-shadow: none !important;
   filter: none !important;
-  transition: background-color var(--stdc-dur-fast), border-color var(--stdc-dur-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color var(--stdc-dur-fast), transform var(--stdc-dur-fast), color var(--stdc-dur-fast);
+}
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) :is(.menu_button, .right_menu_button, button):not(:where(.fa, .fas, .far, .fab, [class*="fa-"], .stdc-wi-dash *, .dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+  font-family: var(--stdc-font-sans) !important;
 }
 html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) :is(.menu_button, .right_menu_button, button):not(:where(.stdc-wi-dash *, .dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)):hover {
   background: var(--stdc-bg-active) !important;
-  border-color: var(--stdc-brand) !important;
 }
+
+/* 原生纯图标按钮（如连接配置栏 6 键、API 密钥图标）：38px 柔和圆形按钮 */
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) .menu_button:is(.fa, .fas, .fa-solid, .far, .fa-regular, .fab, .fa-brands):not(.menu_button_icon):not(:where(.stdc-wi-dash *, .dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 14px !important;
+  color: var(--stdc-text-secondary) !important;
+  flex-shrink: 0 !important;
+}
+html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) .menu_button:is(.fa, .fas, .fa-solid, .far, .fa-regular, .fab, .fa-brands):not(.menu_button_icon):not(:where(.stdc-wi-dash *, .dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)):hover {
+  background: var(--stdc-brand) !important;
+  color: #ffffff !important;
+}
+
+/* 主操作按钮（连接 API）：Discord 品牌蓝紫胶囊 */
+html[data-stdc-enabled="on"] .stdc-hosted-drawer :is(.api_button, #api_button_openai, #api_button_textgenerationwebui, #api_button_claude, #api_button_novel, #api_button_horde) {
+  background: var(--stdc-brand) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(88, 101, 242, 0.3) !important;
+}
+html[data-stdc-enabled="on"] .stdc-hosted-drawer :is(.api_button, #api_button_openai, #api_button_textgenerationwebui, #api_button_claude, #api_button_novel, #api_button_horde):hover {
+  background: var(--stdc-brand-hover) !important;
+}
+
 html[data-stdc-enabled="on"] :is(.stdc-hosted-drawer, dialog.popup) :is(.redWarningBG, .menu_button.redWarningBG) {
   background: rgba(242, 63, 66, 0.16) !important;
-  border-color: rgba(242, 63, 66, 0.5) !important;
+  border-color: transparent !important;
   color: #ff8a8c !important;
 }
 
@@ -499,9 +631,9 @@ html[data-stdc-enabled="on"] .stdc-hosted-drawer input[type="range"] {
 /* 原生折叠抽屉卡片 (.inline-drawer) 与参数滑块 (.range-block) */
 html[data-stdc-enabled="on"] .stdc-hosted-drawer .inline-drawer:not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *)) {
   background: var(--stdc-bg-elevated) !important;
-  border: 1px solid var(--stdc-border) !important;
-  border-radius: var(--stdc-radius-md) !important;
-  padding: 8px 12px !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 12px 14px !important;
   margin-bottom: 10px !important;
   box-shadow: none !important;
 }
@@ -528,11 +660,12 @@ html[data-stdc-enabled="on"] .stdc-hosted-drawer .range-block {
 /* Select2 下拉框 Discord 化 */
 html[data-stdc-enabled="on"] .select2-container--default .select2-selection--single,
 html[data-stdc-enabled="on"] .select2-container--default .select2-selection--multiple {
-  background: var(--stdc-bg-input) !important;
-  border: 1px solid var(--stdc-border-strong) !important;
-  border-radius: var(--stdc-radius-sm) !important;
+  background: var(--stdc-bg-well) !important;
+  border: 1px solid var(--stdc-border) !important;
+  border-radius: 12px !important;
   color: var(--stdc-text-primary) !important;
-  min-height: 36px !important;
+  min-height: 42px !important;
+  padding: 3px 6px !important;
 }
 html[data-stdc-enabled="on"] .select2-container--default .select2-selection--single .select2-selection__rendered {
   color: var(--stdc-text-primary) !important;
@@ -540,17 +673,18 @@ html[data-stdc-enabled="on"] .select2-container--default .select2-selection--sin
 }
 html[data-stdc-enabled="on"] .select2-container--default .select2-selection--multiple .select2-selection__choice {
   background: var(--stdc-brand-soft) !important;
-  border: 1px solid var(--stdc-brand) !important;
-  color: var(--stdc-text-primary) !important;
+  border: none !important;
+  color: var(--stdc-brand-text) !important;
   border-radius: var(--stdc-radius-pill) !important;
-  padding: 2px 8px !important;
+  padding: 3px 10px !important;
 }
 html[data-stdc-enabled="on"] .select2-dropdown {
   background: var(--stdc-bg-elevated) !important;
   border: 1px solid var(--stdc-border-strong) !important;
-  border-radius: var(--stdc-radius-sm) !important;
+  border-radius: 14px !important;
   color: var(--stdc-text-primary) !important;
   box-shadow: var(--stdc-shadow-pop) !important;
+  overflow: hidden;
 }
 html[data-stdc-enabled="on"] .select2-container--default .select2-results__option--highlighted {
   background: var(--stdc-brand) !important;
@@ -576,9 +710,10 @@ html[data-stdc-enabled="on"] #dialogue_popup {
 }
 .stdc-wi-card {
   background: var(--stdc-bg-card);
-  border: 1px solid var(--stdc-border);
-  border-radius: var(--stdc-radius-md);
-  padding: 14px 16px;
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-radius: 18px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -601,10 +736,10 @@ html[data-stdc-enabled="on"] #dialogue_popup {
   gap: 8px;
 }
 .stdc-wi-scope-item {
-  background: var(--stdc-bg-elevated);
-  border: 1px solid var(--stdc-border);
-  border-radius: var(--stdc-radius-sm);
-  padding: 9px 11px;
+  background: var(--stdc-bg-well);
+  border: none;
+  border-radius: 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -641,11 +776,11 @@ html[data-stdc-enabled="on"] #dialogue_popup {
 .stdc-wi-search {
   flex: 1;
   min-width: 0;
-  height: 36px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 14px;
   border-radius: var(--stdc-radius-pill);
-  border: 1px solid var(--stdc-border-strong);
-  background: var(--stdc-bg-input);
+  border: 1px solid var(--stdc-border);
+  background: var(--stdc-bg-well);
   color: var(--stdc-text-primary);
   font: 500 13.5px/1 var(--stdc-font-sans);
   outline: none;
@@ -662,11 +797,11 @@ html[data-stdc-enabled="on"] #dialogue_popup {
 }
 .stdc-wi-book-btn {
   appearance: none;
-  border: 1px solid var(--stdc-border);
+  border: none;
   background: var(--stdc-bg-elevated);
   color: var(--stdc-text-primary);
-  border-radius: var(--stdc-radius-sm);
-  padding: 9px 11px;
+  border-radius: 12px;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -674,15 +809,14 @@ html[data-stdc-enabled="on"] #dialogue_popup {
   cursor: pointer;
   text-align: left;
   font: 600 13px/1.3 var(--stdc-font-sans);
-  transition: border-color var(--stdc-dur-fast), background-color var(--stdc-dur-fast);
+  transition: background-color var(--stdc-dur-fast), box-shadow var(--stdc-dur-fast);
 }
 .stdc-wi-book-btn:hover {
   background: var(--stdc-bg-hover);
-  border-color: var(--stdc-border-strong);
 }
 .stdc-wi-book-btn.is-active {
   background: var(--stdc-brand-soft);
-  border-color: var(--stdc-brand);
+  box-shadow: inset 0 0 0 1.5px var(--stdc-brand);
   color: var(--stdc-text-primary);
 }
 .stdc-wi-book-name {
@@ -692,10 +826,10 @@ html[data-stdc-enabled="on"] #dialogue_popup {
 }
 .stdc-wi-book-tag {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 2px 5px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border-radius: var(--stdc-radius-pill);
   background: var(--stdc-status-online);
   color: #ffffff;
 }

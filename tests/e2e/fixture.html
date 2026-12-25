@@ -30,6 +30,13 @@
     #send_form .mes_stop { display: none; }
     #send_textarea::placeholder { text-align: center; white-space: nowrap; }
     .displayNone { display: none; }
+    .fa-info-circle::before { content: "i"; }
+    .fa-file-circle-plus::before { content: "+"; }
+    .fa-save::before { content: "S"; }
+    .fa-pencil::before { content: "E"; }
+    .fa-recycle::before { content: "R"; }
+    .fa-trash-can::before { content: "X"; }
+    .fa-key::before { content: "K"; }
   </style>
 </head>
 <body>
@@ -51,9 +58,35 @@
       <div class="drawer" id="sys-settings-drawer">
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="rm_api_block" class="drawer-content closedDrawer">
-          <h4>API 连接与模型选择</h4>
-          <select id="main_api"><option value="openai">Chat Completion (Claude / OpenAI)</option></select>
-          <p>原生 #rm_api_block 抽屉内容完整存活。</p>
+          <div class="wide100p">
+            <h3><span>连接配置文件</span></h3>
+            <div class="flex-container">
+              <select class="text_pole flex1" id="connection_profiles">
+                <option value="">&lt;None&gt;</option>
+                <option value="p1">Claude 4 Sonnet 专线</option>
+              </select>
+              <i id="view_connection_profile" class="menu_button fa-solid fa-info-circle" title="查看详情"></i>
+              <i id="create_connection_profile" class="menu_button fa-solid fa-file-circle-plus" title="新建配置"></i>
+              <i id="update_connection_profile" class="menu_button fa-solid fa-save" title="更新配置"></i>
+              <i id="edit_connection_profile" class="menu_button fa-solid fa-pencil" title="编辑配置"></i>
+              <i id="reload_connection_profile" class="menu_button fa-solid fa-recycle" title="重载配置"></i>
+              <i id="delete_connection_profile" class="menu_button fa-solid fa-trash-can" title="删除配置"></i>
+            </div>
+          </div>
+          <h4>API</h4>
+          <select id="main_api" class="text_pole"><option value="openai">聊天补全 (Chat Completion)</option></select>
+          <h4>自订端点 (Base URL)</h4>
+          <input id="custom_api_url" class="text_pole" type="text" value="http://127.0.0.1:8080/v1">
+          <h4>自订 API 密钥</h4>
+          <div class="flex-container">
+            <input id="api_key_custom" class="text_pole flex1" type="text" value="密钥已保存 (2026-12-25)">
+            <div class="menu_button fa-solid fa-key fa-fw manage-api-keys" title="管理 API 密钥"></div>
+          </div>
+          <div class="flex-container" style="display:flex;gap:8px;margin-top:8px;">
+            <div id="api_button_openai" class="api_button menu_button menu_button_icon">连接</div>
+            <div class="menu_button">其他参数</div>
+            <div class="menu_button">测试消息</div>
+          </div>
         </div>
       </div>
 
@@ -466,6 +499,6 @@
     })();
   </script>
 
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.3.0.js"></script>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.4.0.js"></script>
 </body>
 </html>

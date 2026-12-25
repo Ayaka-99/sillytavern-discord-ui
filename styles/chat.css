@@ -62,7 +62,9 @@ html[data-stdc-enabled="on"] .stdc-header-avatar-wrap .stdc-status-dot {
 .stdc-header-titles {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.15;
   min-width: 0;
 }
 .stdc-header-name-row {
@@ -110,9 +112,9 @@ html[data-stdc-enabled="on"] .stdc-header-avatar-wrap .stdc-status-dot {
 .stdc-header-icon-btn {
   appearance: none;
   border: none;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--stdc-radius-sm);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   background: transparent;
   color: var(--stdc-text-secondary);
   display: inline-flex;
@@ -218,8 +220,8 @@ html[data-stdc-enabled="on"] #chat {
 .stdc-btn {
   appearance: none;
   border: none;
-  border-radius: var(--stdc-radius-sm);
-  padding: 7px 14px;
+  border-radius: var(--stdc-radius-pill);
+  padding: 8px 16px;
   font: 600 13px/1.2 var(--stdc-font-sans);
   cursor: pointer;
   transition: background-color var(--stdc-dur-fast), opacity var(--stdc-dur-fast);
@@ -230,8 +232,8 @@ html[data-stdc-enabled="on"] #chat {
 }
 .stdc-btn--brand:hover { background: var(--stdc-brand-hover); }
 .stdc-btn--subtle {
-  background: var(--stdc-bg-input);
-  border: 1px solid var(--stdc-border);
+  background: var(--stdc-bg-btn);
+  border: none;
   color: var(--stdc-text-primary);
 }
 .stdc-btn--subtle:hover { background: var(--stdc-bg-active); }

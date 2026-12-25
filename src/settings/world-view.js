@@ -1,5 +1,5 @@
 // ST-DC 世界书独立前端看板：实时读取酒馆原生 #world_info / #world_editor_select / 上下文，零冗余状态。
-import { svgIcon } from '../core/icons.js?v=0.3.0';
+import { svgIcon } from '../core/icons.js?v=0.4.0';
 
 export function mountWorldDashboard({ stage, doc, win, bridge }) {
   const dash = doc.createElement('div');

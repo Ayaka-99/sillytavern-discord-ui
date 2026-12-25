@@ -85,6 +85,8 @@ async function run() {
         dmRowNames: Array.from(document.querySelectorAll('.stdc-dm-row .stdc-dm-name')).map((el) => el.textContent),
         saveCountBadge: document.querySelector('.stdc-dm-row .stdc-save-count-pill')?.textContent || '',
         railCharCount: document.querySelectorAll('[data-rail-key^="char:"]').length,
+        railHasUnstarredCll: Boolean(document.querySelector('[data-rail-key="char:cll.svg"]')),
+        railToolCount: document.querySelectorAll('[data-rail-key^="tool:"]').length,
         railFolderCount: document.querySelectorAll('[data-rail-key^="tag:"], .stdc-rail-item--folder').length,
         yuwanRailBadge: document.querySelector('[data-rail-key="char:yuwan.svg"]')?.closest('.stdc-rail-item')?.querySelector('.stdc-rail-badge')?.textContent || '',
       }));
@@ -96,9 +98,11 @@ async function run() {
       assert.equal(attrs.topBarDisplay, 'none', '#top-bar 必须完全隐藏');
       assert.equal(attrs.dmRowNames.filter((n) => n === '鱼丸').length, 1, '近期对话必须按角色去重，不可重复刷屏同一角色');
       assert.equal(attrs.saveCountBadge, '2存档', '多存档角色应展示紧凑存档数胶囊');
-      assert.equal(attrs.railCharCount, 4, '左侧轨道应展示所有活跃角色头像（含非收藏角色）');
+      assert.equal(attrs.railCharCount, 3, '左侧轨道仅常驻已收藏角色，绝不镜像重复右侧全部近期角色');
+      assert.equal(attrs.railHasUnstarredCll, false, '未收藏的近期对话角色绝不可重复塞进左侧轨道');
+      assert.equal(attrs.railToolCount, 4, '左侧轨道应提供 4 个高频酒馆工作区直达圆钮');
       assert.equal(attrs.railFolderCount, 0, '左侧轨道绝不可出现占位标签文件夹');
-      assert.equal(attrs.yuwanRailBadge, '2', '多存档角色在左侧头像应显示红底存档数角标');
+      assert.equal(attrs.yuwanRailBadge, '2', '已收藏多存档角色在左侧头像应显示红底存档数角标');
       const typo = await page.evaluate(() => ({
         scale: document.documentElement.style.getPropertyValue('--stdc-font-scale'),
         lh: document.documentElement.style.getPropertyValue('--stdc-line-height'),
@@ -288,9 +292,36 @@ async function run() {
       assert.equal(mInfo.layout, 'mobile');
       assert.equal(mInfo.pane, 'hub');
       assert.equal(mInfo.overflow, false);
-      assert.equal(mInfo.sidebarRadius, '20px');
+      assert.equal(mInfo.sidebarRadius, '24px');
       assert.ok(mInfo.dockBox.width >= 360, `手机底部 Dock 应为全宽悬浮条，实测=${mInfo.dockBox.width}`);
       await snap(mPage, 'mobile-hub-onyx.png');
+
+      // 直接点击左侧轨道 API 快捷圆钮 -> 校验 FontAwesome 字体未被覆写 + connection_profiles 全宽不挤扁
+      await mPage.click('[data-rail-key="tool:api"]');
+      await mPage.waitForSelector('#stdc-settings-layer:not([hidden]) #rm_api_block');
+      const apiCheck = await mPage.evaluate(() => {
+        const iconBtn = document.getElementById('create_connection_profile');
+        const keyBtn = document.querySelector('.manage-api-keys');
+        const profileSelect = document.getElementById('connection_profiles');
+        const connectBtn = document.getElementById('api_button_openai');
+        const profileHeading = document.querySelector('#rm_api_block h3');
+        return {
+          iconFont: getComputedStyle(iconBtn).fontFamily,
+          iconRadius: getComputedStyle(iconBtn).borderRadius,
+          keyFont: getComputedStyle(keyBtn).fontFamily,
+          selectWidth: profileSelect.getBoundingClientRect().width,
+          headingGap: profileSelect.getBoundingClientRect().top - profileHeading.getBoundingClientRect().bottom,
+          connectBg: getComputedStyle(connectBtn).backgroundColor,
+        };
+      });
+      assert.match(apiCheck.iconFont, /Font Awesome/i, `图标按钮必须保留 Font Awesome 字体，实测=${apiCheck.iconFont}`);
+      assert.match(apiCheck.keyFont, /Font Awesome/i, `密钥图标按钮必须保留 Font Awesome 字体，实测=${apiCheck.keyFont}`);
+      assert.equal(apiCheck.iconRadius, '50%', '纯图标按钮应渲染为柔和圆形而非尖角方块');
+      assert.ok(apiCheck.selectWidth >= 260, `连接配置下拉框必须独立占满整行 (>=260px)，实测=${apiCheck.selectWidth}`);
+      assert.ok(apiCheck.headingGap >= 4, `连接配置标题与下拉框必须有正向间距，绝不可重叠 (实测=${apiCheck.headingGap})`);
+      await snap(mPage, 'mobile-api-onyx.png');
+      await mPage.click('.stdc-settings-esc');
+      await mPage.waitForSelector('#stdc-settings-layer[hidden]', { state: 'attached' });
     });
 
     await step('T10: 手机端点击左侧服务器进入 #频道树，再进入独立聊天页与底部抽屉资料卡', async () => {

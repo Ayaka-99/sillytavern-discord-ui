@@ -1,12 +1,12 @@
-import { svgIcon } from '../core/icons.js?v=0.3.0';
+import { svgIcon } from '../core/icons.js?v=0.4.0';
 import {
   buildChatBranchTree,
   formatChannelLabel,
   formatRelativeZh,
   stripJsonlExt,
-} from '../core/time-format.js?v=0.3.0';
-import { stripMarkup } from '../core/search-utils.js?v=0.3.0';
-import { createAvatarElement } from './shell.js?v=0.3.0';
+} from '../core/time-format.js?v=0.4.0';
+import { stripMarkup } from '../core/search-utils.js?v=0.4.0';
+import { createAvatarElement } from './shell.js?v=0.4.0';
 
 export function dedupeRecentByEntity(items) {
   const byEntity = new Map();
@@ -170,7 +170,8 @@ export function mountChannelList({
     }
 
     if (saveCount > 1) {
-      const countBadge = doc.createElement('span');
+      const countBadge = doc.createElement('button');
+      countBadge.type = 'button';
       countBadge.className = 'stdc-save-count-pill';
       countBadge.textContent = `${saveCount}存档`;
       countBadge.title = `点击查看该角色的 ${saveCount} 个存档频道`;
@@ -448,9 +449,17 @@ export function mountChannelList({
       return;
     }
 
-    // 顶部服务器式标题栏（对齐实拍图 3：大号名称 + >）
+    // 顶部服务器式标题栏（对齐实拍图 3：返回消息圆钮 + 大号名称 + >）
     const header = doc.createElement('div');
     header.className = 'stdc-sidebar-header stdc-sidebar-header--server';
+
+    const backDmBtn = doc.createElement('button');
+    backDmBtn.type = 'button';
+    backDmBtn.className = 'stdc-circle-btn stdc-circle-btn--sm';
+    backDmBtn.title = '返回消息列表';
+    backDmBtn.setAttribute('aria-label', '返回消息列表');
+    backDmBtn.innerHTML = svgIcon('arrowLeft', 'stdc-ico stdc-ico--sm');
+    backDmBtn.addEventListener('click', () => onSelectRail('dm'));
 
     const titleBtn = doc.createElement('button');
     titleBtn.type = 'button';
@@ -458,7 +467,7 @@ export function mountChannelList({
     titleBtn.innerHTML = `<span class="stdc-server-title-text"></span>${svgIcon('chevronRight', 'stdc-ico stdc-ico--sm')}`;
     titleBtn.querySelector('.stdc-server-title-text').textContent = entity.name;
     titleBtn.addEventListener('click', () => onOpenInspector?.(entity, isGroup ? 'group' : 'character'));
-    header.appendChild(titleBtn);
+    header.append(backDmBtn, titleBtn);
 
     // 搜索胶囊 + 两个圆形快捷按钮（对齐实拍图 3）
     const toolbar = doc.createElement('div');

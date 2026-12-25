@@ -1,5 +1,12 @@
-import { svgIcon } from '../core/icons.js?v=0.3.0';
-import { createAvatarElement } from './shell.js?v=0.3.0';
+import { svgIcon } from '../core/icons.js?v=0.4.0';
+import { createAvatarElement } from './shell.js?v=0.4.0';
+
+export const RAIL_WORKSPACES = Object.freeze([
+  { tabId: 'api', title: 'API 连接与模型', icon: 'plug' },
+  { tabId: 'presets', title: 'AI 预设与采样', icon: 'sliders' },
+  { tabId: 'worldinfo', title: '世界书 (World Info)', icon: 'book' },
+  { tabId: 'extensions', title: '扩展管理', icon: 'puzzle' },
+]);
 
 export function mountGuildRail({
   container,
@@ -7,13 +14,12 @@ export function mountGuildRail({
   store,
   bridge,
   onSelectRail,
+  onOpenSettingsTab,
   onOpenCreateMenu,
 }) {
-  let recentAvatarOrder = [];
   let recentSaveCounts = new Map();
 
-  function setRecentMeta({ avatars = [], saveCounts = null } = {}) {
-    recentAvatarOrder = Array.isArray(avatars) ? avatars.filter(Boolean) : [];
+  function setRecentMeta({ saveCounts = null } = {}) {
     recentSaveCounts = saveCounts instanceof Map ? saveCounts : new Map();
     render();
   }
@@ -59,6 +65,8 @@ export function mountGuildRail({
   function render() {
     const rawSelection = store.get('railSelection') || 'dm';
     const selection = rawSelection.startsWith('tag:') ? 'dm' : rawSelection;
+    const settingsOpen = Boolean(store.get('settingsOpen'));
+    const activeSettingsTab = store.get('settingsTab') || 'appearance';
     const characters = bridge.getCharacters();
     const groups = bridge.getGroups();
     const activeEntity = bridge.getActiveEntity();
@@ -68,7 +76,7 @@ export function mountGuildRail({
     const scroll = doc.createElement('div');
     scroll.className = 'stdc-rail-scroll';
 
-    // 1. 顶部私信/近期对话入口（Blurple 圆角方块，对应 Discord 左上角蓝紫图标）
+    // 1. 顶部私信/全部角色入口（Blurple 圆角方块，对应 Discord 左上角蓝紫图标）
     const dmIcon = doc.createElement('span');
     dmIcon.className = 'stdc-rail-glyph';
     dmIcon.innerHTML = svgIcon('dm', 'stdc-ico stdc-ico--lg');
@@ -76,33 +84,23 @@ export function mountGuildRail({
     scroll.appendChild(
       createRailItem({
         key: 'dm',
-        title: '私信与近期对话',
-        selected: selection === 'dm',
+        title: '消息与全部角色',
+        selected: !settingsOpen && selection === 'dm',
         contentEl: dmIcon,
         extraClass: 'stdc-rail-item--dm',
         onClick: () => onSelectRail('dm'),
       }),
     );
 
-    const divider1 = doc.createElement('div');
-    divider1.className = 'stdc-rail-sep';
-    scroll.appendChild(divider1);
-
-    // 2. 左侧纯角色/群聊头像服务器栏：收藏优先，其次按近期对话顺序与最近聊天时间排列（彻底移除低效占位标签文件夹）
+    // 2. 仅常驻「已收藏角色」与「群聊服务器」（不镜像右侧近期对话，彻底消除双栏重复）
     const favChars = characters.filter((c) => bridge.isFavCharacter(c));
-    const favSet = new Set(favChars.map((c) => c.avatar));
-    const recentRank = new Map(recentAvatarOrder.map((av, idx) => [av, idx]));
-    const recentChars = characters
-      .filter((c) => !favSet.has(c.avatar))
-      .sort((a, b) => {
-        const ra = recentRank.has(a.avatar) ? recentRank.get(a.avatar) : Number.MAX_SAFE_INTEGER;
-        const rb = recentRank.has(b.avatar) ? recentRank.get(b.avatar) : Number.MAX_SAFE_INTEGER;
-        if (ra !== rb) return ra - rb;
-        return (Number(b.date_last_chat) || 0) - (Number(a.date_last_chat) || 0);
-      });
-    const railChars = [...favChars, ...recentChars].slice(0, 18);
+    if (favChars.length > 0 || groups.length > 0) {
+      const dividerFav = doc.createElement('div');
+      dividerFav.className = 'stdc-rail-sep';
+      scroll.appendChild(dividerFav);
+    }
 
-    for (const char of railChars) {
+    for (const char of favChars) {
       const key = `char:${char.avatar}`;
       const isActiveChat = activeEntity?.kind === 'character' && activeEntity.avatar === char.avatar;
       const saveCount = recentSaveCounts.get(char.avatar) || 0;
@@ -115,21 +113,14 @@ export function mountGuildRail({
       scroll.appendChild(
         createRailItem({
           key,
-          title: saveCount > 1 ? `角色 · ${char.name} (${saveCount} 个近期存档)` : `角色 · ${char.name}`,
-          selected: selection === key,
+          title: saveCount > 1 ? `已收藏 · ${char.name} (${saveCount} 个近期存档)` : `已收藏 · ${char.name}`,
+          selected: !settingsOpen && selection === key,
           unread: isActiveChat && selection !== key,
           badge: saveCount > 1 ? saveCount : null,
           contentEl: av,
           onClick: () => onSelectRail(key),
         }),
       );
-    }
-
-    // 3. 群聊服务器（Groups）
-    if (groups.length > 0 && railChars.length > 0) {
-      const sep = doc.createElement('div');
-      sep.className = 'stdc-rail-sep';
-      scroll.appendChild(sep);
     }
 
     for (const group of groups) {
@@ -147,11 +138,32 @@ export function mountGuildRail({
         createRailItem({
           key,
           title: `群聊 · ${group.name} (${memberCount} 位成员)`,
-          selected: selection === key,
+          selected: !settingsOpen && selection === key,
           unread: isActiveChat && selection !== key,
           badge: memberCount > 0 ? memberCount : null,
           contentEl: av,
           onClick: () => onSelectRail(key),
+        }),
+      );
+    }
+
+    // 3. 酒馆核心独立工作区快捷入口（一键直达 API / 预设 / 世界书 / 扩展，替代原生顶栏）
+    const sepTools = doc.createElement('div');
+    sepTools.className = 'stdc-rail-sep';
+    scroll.appendChild(sepTools);
+
+    for (const tool of RAIL_WORKSPACES) {
+      const glyph = doc.createElement('span');
+      glyph.className = 'stdc-rail-glyph';
+      glyph.innerHTML = svgIcon(tool.icon, 'stdc-ico stdc-ico--md');
+      scroll.appendChild(
+        createRailItem({
+          key: `tool:${tool.tabId}`,
+          title: tool.title,
+          selected: settingsOpen && activeSettingsTab === tool.tabId,
+          contentEl: glyph,
+          extraClass: 'stdc-rail-item--tool',
+          onClick: () => onOpenSettingsTab?.(tool.tabId),
         }),
       );
     }

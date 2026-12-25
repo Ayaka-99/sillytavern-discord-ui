@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.3.0';
-import { mountWorldDashboard } from './world-view.js?v=0.3.0';
+import { svgIcon } from '../core/icons.js?v=0.4.0';
+import { mountWorldDashboard } from './world-view.js?v=0.4.0';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
