@@ -39,7 +39,7 @@ function injectStyles(doc, version) {
   return links;
 }
 
-export async function startStDiscord({ version = '0.1.0', safety, win = globalThis.window } = {}) {
+export async function startStDiscord({ version = '0.2.0', safety, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc?.body) {
     await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
@@ -217,6 +217,7 @@ export async function startStDiscord({ version = '0.1.0', safety, win = globalTh
     doc,
     win,
     store,
+    bridge,
     domMover,
     safety,
     onClose: () => syncAllViews(),
@@ -240,6 +241,7 @@ export async function startStDiscord({ version = '0.1.0', safety, win = globalTh
     onOpenChat: handleOpenChat,
     onOpenInspector: (entity, kind) => handleToggleInspector(entity, kind),
     onOpenCreateMenu: openCreateMenu,
+    onRecentLoaded: (avatars) => rail.setRecentAvatars(avatars),
   });
 
   const userDock = mountUserDock({

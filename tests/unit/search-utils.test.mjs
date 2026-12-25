@@ -5,6 +5,7 @@ import {
   groupSearchResults,
   tokenizeQuery,
 } from '../../src/core/search-utils.js';
+import { dedupeRecentByEntity } from '../../src/layout/channel-list.js';
 
 test('extractHitSnippet strips markup and prefers messages matching all query tokens', () => {
   const tokens = tokenizeQuery('雨夜 咖啡');
@@ -51,4 +52,19 @@ test('groupSearchResults merges duplicate branch snippets and drops auto-filenam
   assert.equal(grouped.length, 1);
   assert.equal(grouped[0].file, '主线A-分支');
   assert.equal(grouped[0].twins.length, 2);
+});
+
+test('dedupeRecentByEntity collapses multiple recent saves per character into one row with saveCount', () => {
+  const rows = [
+    { kind: 'character', avatar: 'a.png', file: 'save1', name: 'A', pinned: false },
+    { kind: 'character', avatar: 'a.png', file: 'save2', name: 'A', pinned: true },
+    { kind: 'group', group: 'g1', file: 'main', name: 'G', pinned: false },
+    { kind: 'character', avatar: 'a.png', file: 'save3', name: 'A', pinned: false },
+  ];
+  const deduped = dedupeRecentByEntity(rows);
+  assert.equal(deduped.length, 2);
+  assert.equal(deduped[0].file, 'save1');
+  assert.equal(deduped[0].saveCount, 3);
+  assert.equal(deduped[0].pinned, true);
+  assert.equal(deduped[1].saveCount, 1);
 });

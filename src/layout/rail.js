@@ -9,6 +9,12 @@ export function mountGuildRail({
   onSelectRail,
   onOpenCreateMenu,
 }) {
+  let recentAvatarOrder = [];
+
+  function setRecentAvatars(avatars) {
+    recentAvatarOrder = Array.isArray(avatars) ? avatars.filter(Boolean) : [];
+    render();
+  }
   function createRailItem({
     key,
     title,
@@ -81,9 +87,21 @@ export function mountGuildRail({
     divider1.className = 'stdc-rail-sep';
     scroll.appendChild(divider1);
 
-    // 2. 收藏角色（Fav Characters）优先展示在左侧轨道
+    // 2. 角色服务器轨道：收藏角色优先，其次按近期对话顺序与最近对话时间展示活跃角色头像
     const favChars = characters.filter((c) => bridge.isFavCharacter(c));
-    for (const char of favChars) {
+    const favSet = new Set(favChars.map((c) => c.avatar));
+    const recentRank = new Map(recentAvatarOrder.map((av, idx) => [av, idx]));
+    const recentChars = characters
+      .filter((c) => !favSet.has(c.avatar))
+      .sort((a, b) => {
+        const ra = recentRank.has(a.avatar) ? recentRank.get(a.avatar) : Number.MAX_SAFE_INTEGER;
+        const rb = recentRank.has(b.avatar) ? recentRank.get(b.avatar) : Number.MAX_SAFE_INTEGER;
+        if (ra !== rb) return ra - rb;
+        return (Number(b.date_last_chat) || 0) - (Number(a.date_last_chat) || 0);
+      });
+    const railChars = [...favChars, ...recentChars].slice(0, 16);
+
+    for (const char of railChars) {
       const key = `char:${char.avatar}`;
       const isActiveChat = activeEntity?.kind === 'character' && activeEntity.avatar === char.avatar;
       const av = createAvatarElement(doc, {
@@ -105,7 +123,7 @@ export function mountGuildRail({
     }
 
     // 3. 群聊服务器（Groups）
-    if (groups.length > 0 && favChars.length > 0) {
+    if (groups.length > 0 && railChars.length > 0) {
       const sep = doc.createElement('div');
       sep.className = 'stdc-rail-sep';
       scroll.appendChild(sep);
@@ -135,16 +153,27 @@ export function mountGuildRail({
       );
     }
 
-    // 4. 有成员归属的标签文件夹（Tag Folders）
-    const tagCounts = new Map();
-    for (const tagIds of Object.values(tagMap)) {
+    // 4. 标签文件夹（仅收录 ≥2 位角色的聚合标签，渲染 Discord 2×2 缩略头像网格，避免单卡自带标签刷屏）
+    const tagMembers = new Map();
+    const charByAvatar = new Map(characters.map((c) => [c.avatar, c]));
+    for (const [entityKey, tagIds] of Object.entries(tagMap)) {
       if (!Array.isArray(tagIds)) continue;
+      const ch = charByAvatar.get(entityKey);
+      if (!ch) continue;
       for (const tid of tagIds) {
         const sid = String(tid);
-        tagCounts.set(sid, (tagCounts.get(sid) || 0) + 1);
+        let list = tagMembers.get(sid);
+        if (!list) {
+          list = [];
+          tagMembers.set(sid, list);
+        }
+        list.push(ch);
       }
     }
-    const populatedTags = tags.filter((t) => (tagCounts.get(String(t.id)) || 0) > 0).slice(0, 12);
+    const populatedTags = tags
+      .filter((t) => (tagMembers.get(String(t.id))?.length || 0) >= 2)
+      .sort((a, b) => (tagMembers.get(String(b.id))?.length || 0) - (tagMembers.get(String(a.id))?.length || 0))
+      .slice(0, 6);
 
     if (populatedTags.length > 0) {
       const sep = doc.createElement('div');
@@ -153,22 +182,32 @@ export function mountGuildRail({
 
       for (const tag of populatedTags) {
         const key = `tag:${tag.id}`;
-        const count = tagCounts.get(String(tag.id)) || 0;
+        const members = tagMembers.get(String(tag.id)) || [];
         const folder = doc.createElement('span');
         folder.className = 'stdc-rail-folder';
         if (tag.color) folder.style.setProperty('--folder-accent', tag.color);
-        folder.innerHTML = svgIcon('folder', 'stdc-ico');
-        const labelSpan = doc.createElement('span');
-        labelSpan.className = 'stdc-rail-folder-char';
-        labelSpan.textContent = Array.from(String(tag.name || '#'))[0] || '#';
-        folder.appendChild(labelSpan);
+        for (const member of members.slice(0, 4)) {
+          const mini = doc.createElement('span');
+          mini.className = 'stdc-rail-folder-mini';
+          const url = bridge.getAvatarUrl(member.avatar);
+          if (url) {
+            const img = doc.createElement('img');
+            img.src = url;
+            img.alt = '';
+            img.loading = 'lazy';
+            mini.appendChild(img);
+          } else {
+            mini.textContent = Array.from(String(member.name || '?'))[0] || '?';
+          }
+          folder.appendChild(mini);
+        }
 
         scroll.appendChild(
           createRailItem({
             key,
-            title: `标签文件夹 · ${tag.name} (${count})`,
+            title: `标签文件夹 · ${tag.name} (${members.length} 位角色)`,
             selected: selection === key,
-            badge: count > 1 ? count : null,
+            badge: members.length,
             contentEl: folder,
             extraClass: 'stdc-rail-item--folder',
             onClick: () => onSelectRail(key),
@@ -201,5 +240,5 @@ export function mountGuildRail({
   }
 
   render();
-  return { render };
+  return { render, setRecentAvatars };
 }

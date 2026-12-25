@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  z-index: 42;
+  z-index: var(--stdc-z-header);
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector="open"] #stdc-chat-header {
@@ -422,6 +422,15 @@ html[data-stdc-enabled="on"] #chat .mes .mes_text i {
   color: var(--stdc-text-secondary) !important;
 }
 
+html[data-stdc-enabled="on"] #chat .mes .mes_text q {
+  color: var(--stdc-quote-text) !important;
+  quotes: none;
+}
+html[data-stdc-enabled="on"] #chat .mes .mes_text q::before,
+html[data-stdc-enabled="on"] #chat .mes .mes_text q::after {
+  content: none !important;
+}
+
 html[data-stdc-enabled="on"] #chat .mes .mes_text blockquote {
   margin: 6px 0 !important;
   padding: 2px 0 2px 12px !important;
@@ -550,113 +559,192 @@ html[data-stdc-enabled="on"] #form_sheld {
   width: 100% !important;
   max-width: none !important;
   margin: 0 !important;
-  padding: 8px 14px max(12px, env(safe-area-inset-bottom)) !important;
+  padding: 6px 12px max(10px, env(safe-area-inset-bottom)) !important;
   background: var(--stdc-bg-canvas) !important;
   border: none !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
 }
 
+html[data-stdc-enabled="on"] #dialogue_del_mes:not([style*="display: flex"]):not([style*="display: block"]) {
+  display: none !important;
+}
+
+html[data-stdc-enabled="on"] #qr--bar {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 0 0 6px !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  scrollbar-width: none;
+}
+html[data-stdc-enabled="on"] #qr--bar::-webkit-scrollbar { display: none; }
+
 html[data-stdc-enabled="on"] #send_form {
   background: var(--stdc-bg-input) !important;
+  background-color: var(--stdc-bg-input) !important;
   border: 1px solid var(--stdc-border) !important;
   border-radius: 22px !important;
   padding: 4px 8px !important;
   min-height: 44px !important;
   display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  gap: 4px !important;
   box-shadow: none !important;
+  outline: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-html[data-stdc-enabled="on"] #send_form:focus-within {
-  border-color: var(--stdc-brand) !important;
+html[data-stdc-enabled="on"] #send_form:focus-within,
+html[data-stdc-enabled="on"] #send_form:has(#send_textarea:focus-visible) {
+  border-color: var(--stdc-border-strong) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+html[data-stdc-enabled="on"] #send_form .displayNone {
+  display: none !important;
 }
 
 html[data-stdc-enabled="on"] #nonQRFormItems {
   display: flex !important;
-  align-items: flex-end !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
   width: 100% !important;
   gap: 6px !important;
+  column-gap: 6px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 16px !important;
   background: transparent !important;
 }
 
 html[data-stdc-enabled="on"] #send_textarea {
   flex: 1 1 auto !important;
+  min-width: 0 !important;
   box-sizing: border-box !important;
   height: 36px;
   min-height: 36px !important;
-  max-height: 180px !important;
+  max-height: 160px !important;
   padding: 7px 6px !important;
+  margin: 0 !important;
   background: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   color: var(--stdc-text-primary) !important;
   font: 400 14.5px/22px var(--stdc-font-sans) !important;
+  text-align: left !important;
   overflow-y: hidden;
   resize: none !important;
 }
 html[data-stdc-enabled="on"] #send_textarea::placeholder {
   color: var(--stdc-text-muted) !important;
+  text-align: left !important;
+  opacity: 0.9 !important;
 }
 
 html[data-stdc-enabled="on"] #leftSendForm,
 html[data-stdc-enabled="on"] #rightSendForm {
   display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
   gap: 4px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html[data-stdc-enabled="on"] #leftSendForm > div,
+html[data-stdc-enabled="on"] #rightSendForm > div {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
 }
 
 html[data-stdc-enabled="on"] #options_button,
 html[data-stdc-enabled="on"] #extensionsMenuButton {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 50% !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   color: var(--stdc-text-secondary) !important;
-  background: transparent !important;
+  background: var(--stdc-bg-hover) !important;
+  opacity: 1 !important;
   cursor: pointer;
 }
 html[data-stdc-enabled="on"] #options_button:hover,
 html[data-stdc-enabled="on"] #extensionsMenuButton:hover {
-  background: var(--stdc-bg-hover) !important;
+  background: var(--stdc-bg-active) !important;
   color: var(--stdc-text-primary) !important;
 }
 
 html[data-stdc-enabled="on"] #send_but {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 50% !important;
   background: var(--stdc-brand) !important;
-  color: #ffffff !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer;
-}
-html[data-stdc-enabled="on"] #send_but:hover { background: var(--stdc-brand-hover) !important; }
-
-html[data-stdc-enabled="on"] #mes_stop:not([style*="display: none"]):not([style*="display:none"]):not(.displayNone) {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 50% !important;
-  background: var(--stdc-danger) !important;
   color: #ffffff !important;
   display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
+  opacity: 1 !important;
+  cursor: pointer;
+}
+html[data-stdc-enabled="on"] #send_but:hover { background: var(--stdc-brand-hover) !important; }
+
+/* 切勿覆写 #mes_stop 默认 display，交由酒馆原生 #send_form .mes_stop { display: none } 与生成态内联 display:flex 精确控制 */
+html[data-stdc-enabled="on"] #send_form #mes_stop {
+  background: var(--stdc-danger) !important;
+  color: #ffffff !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  padding: 0 !important;
+  cursor: pointer;
 }
 
-/* 原生 #options 弹出菜单 Discord 化 */
-html[data-stdc-enabled="on"] #options {
+/* 原生 #options / #extensionsMenu 弹出菜单 Discord 化并置顶于设置层之上 */
+html[data-stdc-enabled="on"] #options,
+html[data-stdc-enabled="on"] #extensionsMenu {
   background: var(--stdc-bg-elevated) !important;
   border: 1px solid var(--stdc-border-strong) !important;
   border-radius: var(--stdc-radius-md) !important;
   box-shadow: var(--stdc-shadow-pop) !important;
   color: var(--stdc-text-primary) !important;
-  z-index: 95 !important;
+  backdrop-filter: none !important;
+  z-index: var(--stdc-z-native-popup) !important;
+}
+html[data-stdc-enabled="on"] #options .options-content,
+html[data-stdc-enabled="on"] #extensionsMenu .list-group {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 6px !important;
+}
+html[data-stdc-enabled="on"] #options a,
+html[data-stdc-enabled="on"] #extensionsMenu .list-group-item {
+  color: var(--stdc-text-primary) !important;
+  border-radius: var(--stdc-radius-sm) !important;
+  padding: 8px 10px !important;
+  background: transparent !important;
+}
+html[data-stdc-enabled="on"] #options a:hover,
+html[data-stdc-enabled="on"] #extensionsMenu .list-group-item:hover {
+  background: var(--stdc-bg-hover) !important;
 }
 
 /* 楼层跳转弹出框 */

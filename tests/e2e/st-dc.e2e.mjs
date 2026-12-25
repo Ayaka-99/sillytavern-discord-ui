@@ -79,11 +79,24 @@ async function run() {
         sideBox: document.getElementById('stdc-sidebar').getBoundingClientRect(),
         sheldBox: document.getElementById('sheld').getBoundingClientRect(),
         headerBox: document.getElementById('stdc-chat-header').getBoundingClientRect(),
+        visibleNativeToggles: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
+          .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
+        topBarDisplay: getComputedStyle(document.getElementById('top-bar')).display,
+        dmRowNames: Array.from(document.querySelectorAll('.stdc-dm-row .stdc-dm-name')).map((el) => el.textContent),
+        saveCountBadge: document.querySelector('.stdc-dm-row .stdc-save-count-pill')?.textContent || '',
+        railCharCount: document.querySelectorAll('[data-rail-key^="char:"]').length,
+        railSingleTagCount: document.querySelectorAll('[data-rail-key="tag:tag-mystery"]').length,
       }));
       assert.equal(attrs.enabled, 'on');
       assert.equal(attrs.theme, 'dark');
       assert.equal(attrs.layout, 'pc');
       assert.equal(attrs.overflow, false, '桌机端不允许横向滚动溢出');
+      assert.equal(attrs.visibleNativeToggles, 0, '酒馆原生顶栏 #top-settings-holder 图标必须 100% 隐藏');
+      assert.equal(attrs.topBarDisplay, 'none', '#top-bar 必须完全隐藏');
+      assert.equal(attrs.dmRowNames.filter((n) => n === '鱼丸').length, 1, '近期对话必须按角色去重，不可重复刷屏同一角色');
+      assert.equal(attrs.saveCountBadge, '2存档', '多存档角色应展示紧凑存档数胶囊');
+      assert.equal(attrs.railCharCount, 4, '左侧轨道应展示所有活跃角色头像（含非收藏角色）');
+      assert.equal(attrs.railSingleTagCount, 0, '单角色自带标签不可刷屏左侧轨道');
       const typo = await page.evaluate(() => ({
         scale: document.documentElement.style.getPropertyValue('--stdc-font-scale'),
         lh: document.documentElement.style.getPropertyValue('--stdc-line-height'),
@@ -109,6 +122,8 @@ async function run() {
         jumpDisplay: getComputedStyle(document.getElementById('stdc-jump-bottom')).display,
         stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
         formHeight: document.getElementById('send_form')?.getBoundingClientRect().height,
+        quoteColor: getComputedStyle(document.querySelector('#chat .mes_text q')).color,
+        placeholderAlign: getComputedStyle(document.getElementById('send_textarea')).textAlign,
       }));
       assert.equal(chatStats.heroTitle, '鱼丸');
       assert.equal(Math.round(chatStats.heroAvBox.width), 80, 'Hero 头像必须为 80×80');
@@ -118,8 +133,10 @@ async function run() {
       assert.match(chatStats.timeSample, /2026\/02\/12/);
       assert.equal(chatStats.placeholder, '发送消息给 鱼丸');
       assert.equal(chatStats.jumpDisplay, 'none', '处于聊天底部时回到底部胶囊必须隐藏');
-      assert.equal(chatStats.stopDisplay, 'none', '空闲态停止按钮不可显示');
-      assert.ok(chatStats.formHeight <= 56, `空胶囊输入栏高度应紧致 (<=56px)，实测=${chatStats.formHeight}`);
+      assert.equal(chatStats.stopDisplay, 'none', '空闲态无内联样式的 #mes_stop 必须隐藏');
+      assert.ok(chatStats.formHeight <= 56, `空胶囊输入栏高度应紧致单行 (<=56px)，实测=${chatStats.formHeight}`);
+      assert.notEqual(chatStats.quoteColor, 'rgb(111, 133, 253)', '旧主题刺眼蓝色引号不可渗入正文');
+      assert.equal(chatStats.placeholderAlign, 'left', '输入框文本与占位符必须左对齐');
     });
 
     await step('T3: 左侧轨道进入收藏角色 -> 显示 #存档频道 与 └分支树并可切换', async () => {
@@ -198,14 +215,23 @@ async function run() {
       });
       assert.equal(apiHosted, true, '#rm_api_block 应被可见挂载至设置舞台');
 
-      // 切换至 #WorldInfo，验证 #rm_api_block 已归还至原 .drawer 父节点
+      // 切换至 #WorldInfo，验证 #rm_api_block 已归还至原 .drawer 父节点，且独立前端世界书看板正常工作
       await page.click('[data-settings-tab="worldinfo"]');
       const swapCheck = await page.evaluate(() => ({
         apiParent: document.getElementById('rm_api_block').parentElement.id,
         wiHosted: Boolean(document.getElementById('WorldInfo').closest('.stdc-settings-native-stage')),
+        wiDashCards: document.querySelectorAll('.stdc-wi-dash .stdc-wi-card').length,
+        wiGlobalPills: Array.from(document.querySelectorAll('.stdc-wi-dash .stdc-wi-pill')).map((el) => el.textContent),
+        wiBookCount: document.querySelectorAll('.stdc-wi-book-btn').length,
       }));
       assert.equal(swapCheck.apiParent, 'sys-settings-drawer');
       assert.equal(swapCheck.wiHosted, true);
+      assert.equal(swapCheck.wiDashCards, 2, '世界书页应渲染独立总览看板（生效范围 + 全部世界书）');
+      assert.ok(swapCheck.wiGlobalPills.includes('都市雨夜设定集'));
+      assert.equal(swapCheck.wiBookCount, 3);
+      // 点击书名卡片切换原生 #world_editor_select
+      await page.click('.stdc-wi-book-btn:has-text("星港编年史")');
+      assert.equal(await page.evaluate(() => document.getElementById('world_editor_select').value), '1');
 
       // 按 ESC 关闭设置，验证全部原生抽屉回到原始父节点
       await page.keyboard.press('Escape');
@@ -273,6 +299,17 @@ async function run() {
       await mPage.click('.stdc-channel-row');
       await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'chat');
       await mPage.waitForTimeout(260); // 等待滑入动画结束以便截屏准确
+      const mChatCheck = await mPage.evaluate(() => ({
+        topTogglesVisible: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
+          .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
+        stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
+        formHeight: document.getElementById('send_form').getBoundingClientRect().height,
+        headerTopHit: Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-chat-header')),
+      }));
+      assert.equal(mChatCheck.topTogglesVisible, 0, '手机端聊天页绝对不可露出原生顶栏图标');
+      assert.equal(mChatCheck.stopDisplay, 'none', '手机端空闲态不可露出红色停止按钮');
+      assert.ok(mChatCheck.formHeight <= 56, `手机端输入栏必须单行紧致 (<=56px)，实测=${mChatCheck.formHeight}`);
+      assert.equal(mChatCheck.headerTopHit, true, '手机端顶部标题栏必须位于最上层且可点击');
       await snap(mPage, 'mobile-chat-onyx.png');
 
       // 点击聊天页顶栏头像打开 Bottom Sheet 资料卡并校验无遮挡
@@ -291,6 +328,20 @@ async function run() {
       await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'chat');
       await mPage.click('.stdc-mobile-back');
       await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'hub');
+
+      // 打开手机端世界书设置页并验证无原生顶栏遮挡 + 独立看板渲染
+      await mPage.click('#stdc-user-dock button[aria-label="打开用户设置"]');
+      await mPage.waitForSelector('#stdc-settings-layer:not([hidden])');
+      await mPage.click('[data-settings-tab="worldinfo"]');
+      await mPage.waitForSelector('.stdc-wi-dash');
+      const mWiCheck = await mPage.evaluate(() => ({
+        topTogglesVisible: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
+          .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
+        settingsTopHit: Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-settings-layer')),
+      }));
+      assert.equal(mWiCheck.topTogglesVisible, 0, '手机端设置页不可出现酒馆原生顶栏图标');
+      assert.equal(mWiCheck.settingsTopHit, true, '手机端设置顶栏不可被原生顶栏遮挡');
+      await snap(mPage, 'mobile-worldinfo-onyx.png');
     });
 
     assert.equal(mErrors.length, 0, `手机端运行过程出现报错: ${mErrors.join('; ')}`);

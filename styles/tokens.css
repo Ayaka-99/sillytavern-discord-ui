@@ -30,7 +30,7 @@ html[data-stdc-enabled="on"] {
   --stdc-rail-width: 72px;
   --stdc-sidebar-width: 248px;
   --stdc-inspector-width: 304px;
-  --stdc-header-height: 48px;
+  --stdc-header-height: 52px;
   --stdc-dock-height: 58px;
 
   /* 品牌与状态色 */
@@ -49,13 +49,15 @@ html[data-stdc-enabled="on"] {
   --stdc-dur-fast: 140ms;
   --stdc-dur-normal: 220ms;
 
-  /* 层级规划（保留高位给酒馆原生弹窗与第三方扩展全屏弹窗） */
-  --stdc-z-shell: 30;
-  --stdc-z-chat: 40;
-  --stdc-z-dock: 50;
-  --stdc-z-inspector: 60;
-  --stdc-z-popover: 80;
-  --stdc-z-settings: 90;
+  /* 层级规划：稳压酒馆原生 #top-settings-holder (3005)，同时把 3260+ 留给原生确认弹窗、下拉菜单与第三方全屏面板 */
+  --stdc-z-shell: 3100;
+  --stdc-z-chat: 3110;
+  --stdc-z-header: 3115;
+  --stdc-z-dock: 3120;
+  --stdc-z-inspector: 3130;
+  --stdc-z-popover: 3150;
+  --stdc-z-settings: 3180;
+  --stdc-z-native-popup: 3260;
 }
 
 /* 主题 1：暗夜深灰（Dark · 桌机默认） */
@@ -77,6 +79,7 @@ html[data-stdc-enabled="on"][data-stdc-theme="dark"] {
   --stdc-text-primary: #f2f3f5;
   --stdc-text-secondary: #b5bac1;
   --stdc-text-muted: #949ba4;
+  --stdc-quote-text: #e6e9f5;
   --stdc-code-bg: #1e1f22;
   --stdc-quote-border: #4e5058;
   --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -104,6 +107,7 @@ html[data-stdc-enabled="on"][data-stdc-theme="onyx"] {
   --stdc-text-primary: #f2f3f5;
   --stdc-text-secondary: #a7abb6;
   --stdc-text-muted: #7f8490;
+  --stdc-quote-text: #eceff8;
   --stdc-code-bg: #0f1014;
   --stdc-quote-border: #3d404c;
   --stdc-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.68);
@@ -131,12 +135,29 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"] {
   --stdc-text-primary: #060607;
   --stdc-text-secondary: #4e5058;
   --stdc-text-muted: #5c5e66;
+  --stdc-quote-text: #1c1e26;
   --stdc-code-bg: #f2f3f5;
   --stdc-quote-border: #c4c9ce;
   --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.14);
   --stdc-shadow-dock: 0 8px 22px rgba(0, 0, 0, 0.12);
   --stdc-scrollbar: transparent;
   --stdc-scrollbar-thumb: #c4c9ce;
+}
+
+/* 统一覆写酒馆原生 --SmartTheme* 变量，彻底隔绝旧主题配色渗入正文、引号与原生控件 */
+html[data-stdc-enabled="on"],
+html[data-stdc-enabled="on"] body {
+  --SmartThemeBodyColor: var(--stdc-text-primary);
+  --SmartThemeEmColor: var(--stdc-text-secondary);
+  --SmartThemeQuoteColor: var(--stdc-quote-text);
+  --SmartThemeUnderlineColor: var(--stdc-brand-text);
+  --SmartThemeBlurTintColor: var(--stdc-bg-card);
+  --SmartThemeChatTintColor: var(--stdc-bg-canvas);
+  --SmartThemeUserMesBlurTintColor: transparent;
+  --SmartThemeBotMesBlurTintColor: transparent;
+  --SmartThemeShadowColor: transparent;
+  --SmartThemeBorderColor: var(--stdc-border);
+  --SmartThemeBlurStrength: 0px;
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] {

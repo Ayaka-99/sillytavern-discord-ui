@@ -57,6 +57,13 @@ export async function startFixtureServer() {
       mes: '外头风这么大，怎么又不带伞？萝卜刚炖透，先喝口热汤吧。',
     },
     {
+      avatar: 'yuwan.svg',
+      group: '',
+      file_name: '暴雨停电夜.jsonl',
+      last_mes: now - 12 * 60_000,
+      mes: '点起柜台上的小蜡烛，雨声更大了。',
+    },
+    {
       avatar: '',
       group: 'grp-cafe-01',
       file_name: '一般.jsonl',

@@ -8,6 +8,24 @@ import {
 import { stripMarkup } from '../core/search-utils.js';
 import { createAvatarElement } from './shell.js';
 
+export function dedupeRecentByEntity(items) {
+  const byEntity = new Map();
+  const order = [];
+  for (const item of items || []) {
+    const key = item.kind === 'group' ? `group:${item.group}` : `char:${item.avatar}`;
+    const existing = byEntity.get(key);
+    if (!existing) {
+      const entry = { ...item, saveCount: 1 };
+      byEntity.set(key, entry);
+      order.push(entry);
+    } else {
+      existing.saveCount += 1;
+      if (item.pinned && !existing.pinned) existing.pinned = true;
+    }
+  }
+  return order;
+}
+
 export function mountChannelList({
   container,
   doc = globalThis.document,
@@ -17,6 +35,7 @@ export function mountChannelList({
   onOpenChat,
   onOpenInspector,
   onOpenCreateMenu,
+  onRecentLoaded,
 }) {
   let recentCache = { ok: true, error: null, items: [], loaded: false };
   let channelCache = { key: null, ok: true, error: null, items: [], loading: false };
@@ -30,6 +49,17 @@ export function mountChannelList({
   async function refreshRecent() {
     const result = await bridge.fetchRecentChats(60);
     recentCache = { ...result, loaded: true };
+    if (result.ok && Array.isArray(result.items)) {
+      const avatars = [];
+      const seen = new Set();
+      for (const item of result.items) {
+        if (item.kind === 'character' && item.avatar && !seen.has(item.avatar)) {
+          seen.add(item.avatar);
+          avatars.push(item.avatar);
+        }
+      }
+      onRecentLoaded?.(avatars);
+    }
     if (store.get('railSelection') === 'dm') render();
   }
 
@@ -98,6 +128,7 @@ export function mountChannelList({
     onTogglePin,
     snippet = null,
     twinsCount = 1,
+    saveCount = 1,
   }) {
     const row = doc.createElement('div');
     row.className = `stdc-dm-row ${isActive ? 'is-active' : ''}`.trim();
@@ -135,6 +166,20 @@ export function mountChannelList({
       if (firstTag.color) chip.style.setProperty('--chip-accent', firstTag.color);
       chip.textContent = firstTag.name;
       top.appendChild(chip);
+    }
+
+    if (saveCount > 1) {
+      const countBadge = doc.createElement('span');
+      countBadge.className = 'stdc-save-count-pill';
+      countBadge.textContent = `${saveCount}存档`;
+      countBadge.title = `点击查看该角色的 ${saveCount} 个存档频道`;
+      if (onOpenChannels) {
+        countBadge.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onOpenChannels();
+        });
+      }
+      top.appendChild(countBadge);
     }
 
     const rel = formatRelativeZh(timeMs);
@@ -324,10 +369,11 @@ export function mountChannelList({
         return;
       }
 
-      for (const item of recentCache.items) {
+      const groupedRecent = dedupeRecentByEntity(recentCache.items);
+      for (const item of groupedRecent) {
         const isActive = item.kind === 'group'
-          ? (active?.kind === 'group' && active.id === item.group && active.chatId === item.file)
-          : (active?.kind === 'character' && active.avatar === item.avatar && active.chatId === item.file);
+          ? (active?.kind === 'group' && active.id === item.group)
+          : (active?.kind === 'character' && active.avatar === item.avatar);
 
         listEl.appendChild(
           createDmRow({
@@ -339,6 +385,7 @@ export function mountChannelList({
             isGroup: item.kind === 'group',
             isActive,
             isPinned: item.pinned,
+            saveCount: item.saveCount,
             onOpen: () => onOpenChat(
               item.kind === 'group'
                 ? { kind: 'group', group: item.group, file: item.file }

@@ -13,20 +13,58 @@ html[data-stdc-enabled="on"] body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 隐藏酒馆顶部旧导航与杂乱背景图，保持 DOM 存活供设置层随时搬运 */
+/* 彻底隐藏酒馆顶部原生导航栏与杂乱背景图，同时保留 #top-settings-holder 内 .drawer-content 节点供设置层无损搬运 */
 html[data-stdc-enabled="on"] #top-bar,
 html[data-stdc-enabled="on"] #bg1,
-html[data-stdc-enabled="on"] #bg_custom {
+html[data-stdc-enabled="on"] #bg_custom,
+html[data-stdc-enabled="on"] #bg_animation,
+html[data-stdc-enabled="on"] #sheldheader,
+html[data-stdc-enabled="on"] #top-settings-holder > .drawer > .drawer-toggle,
+html[data-stdc-enabled="on"] #top-settings-holder > .drawer-toggle {
+  display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
   opacity: 0 !important;
 }
 
-html[data-stdc-enabled="on"][data-stdc-modal-yield="on"] #top-bar {
-  visibility: visible !important;
+html[data-stdc-enabled="on"] #top-settings-holder {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 3050 !important;
+}
+
+html[data-stdc-enabled="on"] #top-settings-holder > .drawer > .drawer-content.closedDrawer {
+  display: none !important;
+}
+
+html[data-stdc-enabled="on"] #top-settings-holder > .drawer > .drawer-content.openDrawer:not(.stdc-hosted-drawer) {
   pointer-events: auto !important;
-  opacity: 1 !important;
-  z-index: 200 !important;
+  z-index: var(--stdc-z-native-popup) !important;
+}
+
+/* 原生模态弹窗、下拉菜单与 Select2 下拉层始终位于 ST-DC 设置层之上 */
+html[data-stdc-enabled="on"] dialog.popup,
+html[data-stdc-enabled="on"] .popup_background,
+html[data-stdc-enabled="on"] #dialogue_popup,
+html[data-stdc-enabled="on"] #shadow_popup,
+html[data-stdc-enabled="on"] #export_format_popup,
+html[data-stdc-enabled="on"] #character_popup,
+html[data-stdc-enabled="on"] .select2-container--open,
+html[data-stdc-enabled="on"] #toast-container {
+  z-index: var(--stdc-z-native-popup) !important;
 }
 
 /* 通用 SVG 图标与头像组件（使用类作用域，确保 #chat 内 Hero 与弹窗均完整生效） */
@@ -123,7 +161,7 @@ html[data-stdc-enabled="on"] .stdc-status-dot.is-offline {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  z-index: 32;
+  z-index: calc(var(--stdc-z-shell) + 2);
 }
 
 .stdc-rail-scroll {
@@ -223,14 +261,42 @@ html[data-stdc-enabled="on"] .stdc-rail-item.is-active .stdc-avatar--rail {
 .stdc-rail-folder {
   width: 100%;
   height: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 3px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--folder-accent, var(--stdc-brand)) 24%, var(--stdc-bg-elevated));
+  color: var(--folder-accent, var(--stdc-brand));
+  align-items: center;
+  justify-items: center;
+}
+.stdc-rail-folder-mini {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--stdc-bg-sidebar);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--stdc-text-primary);
+}
+.stdc-rail-folder-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.stdc-rail-folder--fallback {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding-bottom: 1px;
-  background: color-mix(in srgb, var(--folder-accent, var(--stdc-brand)) 22%, var(--stdc-bg-elevated));
-  color: var(--folder-accent, var(--stdc-brand));
+  padding: 0 0 1px;
 }
 .stdc-rail-folder .stdc-ico {
   width: 16px;
@@ -241,6 +307,18 @@ html[data-stdc-enabled="on"] .stdc-rail-item.is-active .stdc-avatar--rail {
   font-weight: 700;
   line-height: 1;
   color: var(--stdc-text-primary);
+}
+
+.stdc-save-count-pill {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: var(--stdc-radius-pill);
+  background: var(--stdc-bg-input);
+  border: 1px solid var(--stdc-border);
+  color: var(--stdc-text-secondary);
 }
 
 .stdc-rail-badge {
@@ -282,7 +360,7 @@ html[data-stdc-enabled="on"] .stdc-rail-item.is-active .stdc-avatar--rail {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  z-index: 31;
+  z-index: calc(var(--stdc-z-shell) + 1);
 }
 
 .stdc-sidebar-header {

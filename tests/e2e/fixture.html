@@ -5,19 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SillyTavern · ST-DC 集成测试页</title>
   <style>
+    /* 严格复刻 SillyTavern public/style.css 真实结构与冲突源，防止回归 */
+    :root {
+      --SmartThemeQuoteColor: rgba(111, 133, 253, 1);
+      --SmartThemeBodyColor: #e2e4e9;
+      --SmartThemeBlurTintColor: #14151a;
+      --SmartThemeBorderColor: rgba(255, 255, 255, 0.15);
+      --topBarBlockSize: 42px;
+      --bottomFormBlockSize: 40px;
+    }
     body { margin: 0; background: #181a1f; color: #e2e4e9; font-family: system-ui, sans-serif; }
+    #top-bar { position: fixed; top: 0; left: 0; right: 0; height: var(--topBarBlockSize); z-index: 3000; background: #101116; }
+    #top-settings-holder { display: flex; height: var(--topBarBlockSize); justify-content: center; z-index: 3005; position: relative; width: 100%; background: #181920; }
+    .drawer { display: flex; align-items: center; justify-content: center; width: 100%; }
+    .drawer-icon { display: inline-block; width: 28px; height: 28px; background: #666; border-radius: 6px; cursor: pointer; }
     .drawer-content.closedDrawer { display: none; }
     .drawer-content.openDrawer { display: block; }
     #options { display: none; }
+    .mes_text q { color: var(--SmartThemeQuoteColor); }
+    #send_form { display: flex; flex-wrap: wrap; align-items: center; border: 1px solid var(--SmartThemeBorderColor); }
+    #nonQRFormItems { display: flex; flex-direction: row; width: 100%; }
+    #leftSendForm, #rightSendForm { display: flex; flex-wrap: wrap; }
+    #leftSendForm > div, #rightSendForm > div:not(.mes_stop) { width: var(--bottomFormBlockSize); height: var(--bottomFormBlockSize); display: flex; align-items: center; justify-content: center; }
+    #send_form .mes_stop { display: none; }
+    #send_textarea::placeholder { text-align: center; white-space: nowrap; }
+    .displayNone { display: none; }
   </style>
 </head>
 <body>
   <div id="bg1"></div>
   <div id="bg_custom"></div>
 
-  <!-- 模拟酒馆原生顶栏与全部 9 个抽屉，严格匹配 SillyTavern public/index.html ID -->
-  <div id="top-bar">
-    <div id="top-settings-holder">
+  <!-- 严格复刻 SillyTavern public/index.html: #top-bar 与 #top-settings-holder 为平级兄弟节点 -->
+  <div id="top-bar"></div>
+  <div id="top-settings-holder">
       <div class="drawer" id="ai-config-drawer">
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="left-nav-panel" class="drawer-content closedDrawer">
@@ -48,6 +69,17 @@
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="WorldInfo" class="drawer-content closedDrawer">
           <h4>世界书 (World Info)</h4>
+          <select id="world_info" multiple>
+            <option value="0" selected>都市雨夜设定集</option>
+            <option value="1">星港编年史</option>
+          </select>
+          <select id="world_editor_select">
+            <option value="">--- 请选择 ---</option>
+            <option value="0" selected>都市雨夜设定集</option>
+            <option value="1">星港编年史</option>
+            <option value="2">旧书店人物志</option>
+          </select>
+          <button id="world_popup_new" type="button" class="menu_button">新建世界书</button>
           <p>原生 #WorldInfo 抽屉内容完整存活。</p>
         </div>
       </div>
@@ -97,7 +129,6 @@
           <button id="rm_button_group_chats" type="button">新建群聊</button>
         </div>
       </div>
-    </div>
   </div>
 
   <!-- 原生作者注释隐藏面板（与酒馆默认扩展一致） -->
@@ -116,12 +147,13 @@
       <form id="send_form" onsubmit="return false;">
         <div id="nonQRFormItems">
           <div id="leftSendForm">
-            <div id="options_button" title="更多操作">+</div>
+            <div id="options_button" title="更多操作">≡</div>
+            <div id="extensionsMenuButton" title="扩展菜单">✨</div>
           </div>
           <textarea id="send_textarea" placeholder="Type a message..."></textarea>
           <div id="rightSendForm">
+            <div id="mes_stop" class="mes_stop" title="停止">■</div>
             <div id="send_but" title="发送">➤</div>
-            <div id="mes_stop" style="display:none;" title="停止">■</div>
           </div>
         </div>
       </form>
@@ -233,7 +265,7 @@
             name: '鱼丸',
             is_user: false,
             send_date: 'February 12, 2026 12:20am',
-            mes: '“外头风这么大，怎么又不带伞？萝卜刚炖透，先喝口热汤吧。”',
+            mes: '<q>“外头风这么大，怎么又不带伞？萝卜刚炖透，先喝口热汤吧。”</q>',
           },
           {
             name: 'Laenc.',

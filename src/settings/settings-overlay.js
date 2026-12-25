@@ -1,4 +1,5 @@
 import { svgIcon } from '../core/icons.js';
+import { mountWorldDashboard } from './world-view.js';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -36,6 +37,7 @@ export function mountSettingsOverlay({
   doc = globalThis.document,
   win = globalThis.window,
   store,
+  bridge,
   domMover,
   safety,
   onClose,
@@ -43,8 +45,13 @@ export function mountSettingsOverlay({
   let mobileView = 'menu'; // 'menu' | 'detail'
   let mountedNativeEl = null;
   let mountedHadClosed = false;
+  let customDashCleanup = null;
 
   function releaseNativeDrawer() {
+    if (customDashCleanup) {
+      customDashCleanup();
+      customDashCleanup = null;
+    }
     if (mountedNativeEl) {
       mountedNativeEl.classList.remove('stdc-hosted-drawer');
       if (mountedHadClosed) {
@@ -245,6 +252,10 @@ export function mountSettingsOverlay({
     const hostBox = doc.createElement('div');
     hostBox.className = 'stdc-settings-native-stage';
     stage.appendChild(hostBox);
+
+    if (item.id === 'worldinfo') {
+      customDashCleanup = mountWorldDashboard({ stage: hostBox, doc, win, bridge });
+    }
 
     mountedHadClosed = nativeEl.classList.contains('closedDrawer');
     domMover.move(nativeEl, hostBox, { group: 'settings-panel' });

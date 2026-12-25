@@ -1,5 +1,5 @@
 // ST-DC 零依赖安全启动入口：确保即使主界面模块或样式表异常，用户仍可见明确错误并一键退回酒馆原生界面。
-const STDC_VERSION = '0.1.0';
+const STDC_VERSION = '0.2.0';
 
 function showStartupError(error) {
   const detail = error instanceof Error ? error.message : String(error);

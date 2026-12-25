@@ -5,7 +5,7 @@
   "optional": [],
   "js": "loader.js",
   "author": "ST-DC Community",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "homePage": "https://github.com/st-dc/st-dc",
   "auto_update": true
 }
