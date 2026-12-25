@@ -79,9 +79,10 @@ html[data-stdc-enabled="on"][data-stdc-theme="dark"] {
   --stdc-border: rgba(255, 255, 255, 0.06);
   --stdc-border-strong: rgba(255, 255, 255, 0.12);
   --stdc-text-primary: #f2f3f5;
+  --stdc-chat-text: #d6dae0;
   --stdc-text-secondary: #b5bac1;
   --stdc-text-muted: #949ba4;
-  --stdc-quote-text: #f4cf96;
+  --stdc-quote-text: #e5c288;
   --stdc-code-bg: #1e1f22;
   --stdc-quote-border: #4e5058;
   --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -109,9 +110,10 @@ html[data-stdc-enabled="on"][data-stdc-theme="onyx"] {
   --stdc-border: rgba(255, 255, 255, 0.06);
   --stdc-border-strong: rgba(255, 255, 255, 0.11);
   --stdc-text-primary: #f2f3f5;
+  --stdc-chat-text: #cfd4dc;
   --stdc-text-secondary: #a7abb6;
   --stdc-text-muted: #7f8490;
-  --stdc-quote-text: #f5d29c;
+  --stdc-quote-text: #e2be84;
   --stdc-code-bg: #0f1014;
   --stdc-quote-border: #3d404c;
   --stdc-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.68);
@@ -139,6 +141,7 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"] {
   --stdc-border: rgba(6, 6, 7, 0.07);
   --stdc-border-strong: rgba(6, 6, 7, 0.14);
   --stdc-text-primary: #060607;
+  --stdc-chat-text: #23262e;
   --stdc-text-secondary: #4e5058;
   --stdc-text-muted: #5c5e66;
   --stdc-quote-text: #9a5a12;
@@ -150,21 +153,27 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"] {
   --stdc-scrollbar-thumb: #c4c9ce;
 }
 
-/* 角色台词（<q>）独立高亮配色预设（深浅主题自动匹配对比度） */
-html[data-stdc-enabled="on"][data-stdc-quote="blurple"] { --stdc-quote-text: #aebcff; }
-html[data-stdc-enabled="on"][data-stdc-quote="mint"]    { --stdc-quote-text: #8ce4b8; }
-html[data-stdc-enabled="on"][data-stdc-quote="rose"]    { --stdc-quote-text: #f5b4c8; }
-html[data-stdc-enabled="on"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-text-primary); }
+/* 正文亮度挡位（默认 soft 护眼，可选 standard / bright） */
+html[data-stdc-enabled="on"][data-stdc-text-tone="standard"] { --stdc-chat-text: #dfe3e8; }
+html[data-stdc-enabled="on"][data-stdc-text-tone="bright"]   { --stdc-chat-text: #f2f3f5; }
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-text-tone="standard"] { --stdc-chat-text: #14161a; }
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-text-tone="bright"]   { --stdc-chat-text: #060607; }
+
+/* 角色台词（<q>）独立高亮配色预设（深浅主题自动匹配对比度，与柔和正文亮度协调） */
+html[data-stdc-enabled="on"][data-stdc-quote="blurple"] { --stdc-quote-text: #a4b2f5; }
+html[data-stdc-enabled="on"][data-stdc-quote="mint"]    { --stdc-quote-text: #82d8ae; }
+html[data-stdc-enabled="on"][data-stdc-quote="rose"]    { --stdc-quote-text: #eba8bd; }
+html[data-stdc-enabled="on"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-chat-text); }
 
 html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="blurple"] { --stdc-quote-text: #3f4cc8; }
 html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="mint"]    { --stdc-quote-text: #157347; }
 html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="rose"]    { --stdc-quote-text: #b42d5e; }
-html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-text-primary); }
+html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-chat-text); }
 
 /* 统一覆写酒馆原生 --SmartTheme* 变量，彻底隔绝旧主题配色渗入正文、引号与原生控件 */
 html[data-stdc-enabled="on"],
 html[data-stdc-enabled="on"] body {
-  --SmartThemeBodyColor: var(--stdc-text-primary);
+  --SmartThemeBodyColor: var(--stdc-chat-text);
   --SmartThemeEmColor: var(--stdc-text-secondary);
   --SmartThemeQuoteColor: var(--stdc-quote-text);
   --SmartThemeUnderlineColor: var(--stdc-brand-text);

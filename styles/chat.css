@@ -461,11 +461,11 @@ html[data-stdc-enabled="on"][data-stdc-timestamps="off"] .stdc-time-badge {
   display: none !important;
 }
 
-/* 正文排版 */
+/* 正文排版（使用护眼正文色，避免纯白在 OLED 上刺眼泛光） */
 html[data-stdc-enabled="on"] #chat .mes .mes_text {
   font-size: calc(15px * var(--stdc-font-scale)) !important;
   line-height: var(--stdc-line-height) !important;
-  color: var(--stdc-text-primary) !important;
+  color: var(--stdc-chat-text) !important;
   padding: 0 !important;
   margin: 0 !important;
   word-break: break-word;

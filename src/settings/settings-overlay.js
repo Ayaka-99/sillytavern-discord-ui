@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.6.0';
-import { mountWorldDashboard } from './world-view.js?v=0.6.0';
+import { svgIcon } from '../core/icons.js?v=0.7.0';
+import { mountWorldDashboard } from './world-view.js?v=0.7.0';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -85,6 +85,7 @@ export function mountSettingsOverlay({
     const curTheme = store.get('theme');
     const curLayout = store.get('layout');
     const curChatStyle = store.get('chatStyle') || 'bubble';
+    const curTextTone = store.get('textTone') || 'soft';
     const curQuoteColor = store.get('quoteColor') || 'gold';
     const fontScale = store.get('fontScale');
     const lineHeight = store.get('lineHeight');
@@ -175,6 +176,29 @@ export function mountSettingsOverlay({
       chatStyleRow.appendChild(btn);
     }
 
+    const toneLabel = doc.createElement('div');
+    toneLabel.className = 'stdc-settings-subhead';
+    toneLabel.textContent = '聊天正文亮度（缓解 OLED 刺眼感）';
+
+    const toneRow = doc.createElement('div');
+    toneRow.className = 'stdc-seg-group';
+    const toneModes = [
+      ['soft', '柔和护眼（推荐）'],
+      ['standard', '标准'],
+      ['bright', '高亮'],
+    ];
+    for (const [id, label] of toneModes) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `stdc-seg-btn ${curTextTone === id ? 'is-selected' : ''}`.trim();
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        store.set({ textTone: id });
+        render();
+      });
+      toneRow.appendChild(btn);
+    }
+
     const quoteLabel = doc.createElement('div');
     quoteLabel.className = 'stdc-settings-subhead';
     quoteLabel.textContent = '角色台词高亮颜色（“...” / 「...」）';
@@ -182,10 +206,10 @@ export function mountSettingsOverlay({
     const quoteRow = doc.createElement('div');
     quoteRow.className = 'stdc-quote-swatches';
     const quotePresets = [
-      ['gold', '暖金', '#f4cf96'],
-      ['blurple', '浅蓝紫', '#aebcff'],
-      ['mint', '清透薄荷', '#8ce4b8'],
-      ['rose', '柔粉雾', '#f5b4c8'],
+      ['gold', '暖金', '#e2be84'],
+      ['blurple', '浅蓝紫', '#a4b2f5'],
+      ['mint', '清透薄荷', '#82d8ae'],
+      ['rose', '柔粉雾', '#eba8bd'],
       ['inherit', '跟随正文', '#b5bac1'],
     ];
     for (const [id, label, hex] of quotePresets) {
@@ -248,7 +272,7 @@ export function mountSettingsOverlay({
       onChange: (checked) => store.set({ showTimestamps: checked }),
     });
 
-    typoBlock.append(chatStyleRow, quoteLabel, quoteRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
+    typoBlock.append(chatStyleRow, toneLabel, toneRow, quoteLabel, quoteRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
 
     // 4. 安全与退回原生界面
     const safeBlock = doc.createElement('section');

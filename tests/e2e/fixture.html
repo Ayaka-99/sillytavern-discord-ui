@@ -49,7 +49,31 @@
       <div class="drawer" id="ai-config-drawer">
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="left-nav-panel" class="drawer-content closedDrawer">
-          <h4>AI 预设与采样参数</h4>
+          <div id="openai_api-presets">
+            <div class="margin0 title_restorable standoutHeader">
+              <strong><span>聊天补全预设设定档</span></strong>
+              <div class="flex-container gap3px">
+                <label class="margin0 menu_button menu_button_icon"><i class="fa-fw fa-solid fa-link-slash"></i></label>
+                <div id="import_oai_preset" class="margin0 menu_button menu_button_icon"><i class="fa-fw fa-solid fa-file-import"></i></div>
+                <div id="export_oai_preset" class="margin0 menu_button menu_button_icon"><i class="fa-fw fa-solid fa-file-export"></i></div>
+                <div id="delete_oai_preset" class="margin0 menu_button menu_button_icon"><i class="fa-fw fa-solid fa-trash-can"></i></div>
+              </div>
+            </div>
+            <div class="flex-container flexNoGap">
+              <select id="settings_preset_openai" class="flex1 text_pole"><option value="Meow" selected>Meow</option></select>
+              <div class="flex-container marginLeft5 gap3px">
+                <div id="update_oai_preset" class="menu_button menu_button_icon"><i class="fa-fw fa-solid fa-save"></i></div>
+                <div class="menu_button menu_button_icon"><i class="fa-fw fa-solid fa-pencil"></i></div>
+                <div id="new_oai_preset" class="menu_button menu_button_icon"><i class="fa-fw fa-solid fa-file-circle-plus"></i></div>
+              </div>
+            </div>
+          </div>
+          <ul id="completion_prompt_manager_list" style="list-style:none;padding:0;margin:8px 0 0;">
+            <li class="completion_prompt_manager_prompt" data-pm-identifier="p1" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span>(必看) 免责声明</span>
+              <a id="mock_edit_prompt_btn" class="prompt-manager-edit-action fa-solid fa-pencil" style="cursor:pointer;">✎</a>
+            </li>
+          </ul>
           <label>温度 (Temperature): <input type="range" min="0" max="2" step="0.05" value="0.9"></label>
           <p>原生 #left-nav-panel 抽屉内容完整存活。</p>
         </div>
@@ -101,19 +125,62 @@
       <div class="drawer" id="WI-SP-button">
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="WorldInfo" class="drawer-content closedDrawer">
-          <h4>世界书 (World Info)</h4>
-          <select id="world_info" multiple>
-            <option value="0" selected>都市雨夜设定集</option>
-            <option value="1">星港编年史</option>
-          </select>
-          <select id="world_editor_select">
-            <option value="">--- 请选择 ---</option>
-            <option value="0" selected>都市雨夜设定集</option>
-            <option value="1">星港编年史</option>
-            <option value="2">旧书店人物志</option>
-          </select>
-          <button id="world_popup_new" type="button" class="menu_button">新建世界书</button>
-          <p>原生 #WorldInfo 抽屉内容完整存活。</p>
+          <div id="WorldInfoheader" class="fa-solid fa-grip"></div>
+          <div class="flex-container alignitemscenter">
+            <div id="WI_panel_pin_div"></div>
+            <h3>Worlds/Lorebooks</h3>
+          </div>
+          <div id="wi-holder">
+            <div id="wiTopBlock" class="flex-container">
+              <div id="WIMultiSelector" class="flex1 range-block">
+                <small>全局启用世界书</small>
+                <select id="world_info" multiple>
+                  <option value="0" selected>都市雨夜设定集</option>
+                  <option value="1">星港编年史</option>
+                  <option value="2">旧书店人物志</option>
+                </select>
+              </div>
+              <div class="flex1 range-block">
+                <small>全局激活设置</small>
+                <div class="inline-drawer">
+                  <div class="standoutHeader inline-drawer-toggle">点击展开全局激活滑块</div>
+                </div>
+              </div>
+            </div>
+            <div id="world_popup">
+              <hr />
+              <div class="flex-container alignitemscenter">
+                <div id="world_create_button" class="menu_button menu_button_icon">
+                  <i class="fa-solid fa-globe"></i><span>建立</span>
+                </div>
+                <small data-i18n="or">或</small>
+                <select id="world_editor_select">
+                  <option value="">--- 选择编辑 ---</option>
+                  <option value="0" selected>都市雨夜设定集</option>
+                  <option value="1">星港编年史</option>
+                  <option value="2">旧书店人物志</option>
+                </select>
+                <div id="world_import_button" class="menu_button fa-solid fa-file-import"></div>
+                <div id="world_popup_export" class="menu_button fa-solid fa-file-export"></div>
+                <div id="world_popup_name_button" class="menu_button fa-solid fa-pencil"></div>
+                <div id="world_duplicate" class="menu_button fa-solid fa-paste"></div>
+                <div id="world_popup_delete" class="menu_button fa-solid fa-trash-can redWarningBG"></div>
+              </div>
+              <div class="flex-container alignitemscenter">
+                <div id="world_popup_new" class="menu_button fa-solid fa-plus"></div>
+                <div id="OpenAllWIEntries" class="menu_button fa-solid fa-expand"></div>
+                <div id="CloseAllWIEntries" class="menu_button fa-solid fa-compress"></div>
+                <div id="world_backfill_memos" class="menu_button fa-solid fa-notes-medical"></div>
+                <div id="world_apply_current_sorting" class="menu_button fa-solid fa-arrow-down-9-1"></div>
+                <input type="search" class="text_pole" id="world_info_search" placeholder="搜索…" />
+                <select id="world_info_sort_order" class="text_pole"><option value="0">优先顺序</option></select>
+                <div id="world_refresh" class="menu_button fa-solid fa-arrows-rotate"></div>
+              </div>
+              <div id="world_popup_entries_list">
+                <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.04);">条目 01：关东煮小店设定</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -539,12 +606,42 @@
     })();
   </script>
 
+  <div id="completion_prompt_manager_popup" class="drawer-content" style="display:none;">
+    <div id="completion_prompt_manager_popup_edit" style="display:none;">
+      <h3>编辑预设条目</h3>
+      <input id="completion_prompt_manager_popup_entry_form_name" class="text_pole" type="text" value="(必看) 免责声明" />
+      <textarea id="completion_prompt_manager_popup_entry_form_prompt" class="text_pole">这里是预设提示词正文内容。</textarea>
+      <div class="completion_prompt_manager_popup_entry_form_footer">
+        <a id="completion_prompt_manager_popup_entry_form_close" class="fa-solid fa-close menu_button"></a>
+        <a id="completion_prompt_manager_popup_entry_form_save" class="fa-solid fa-save menu_button"></a>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-top-center" style="position:fixed;top:0;left:0;right:0;pointer-events:none;">
     <div class="toast toast-info" style="background-color:#4092aa;background-image:url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');" hidden>
       <div class="toast-title">[MVU]脚本加载成功</div>
       <div class="toast-message">构建信息：2026-12-20 21:14 (82ec094)</div>
     </div>
   </div>
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.6.0.js"></script>
+  <script>
+    document.getElementById('mock_edit_prompt_btn')?.addEventListener('click', () => {
+      const popup = document.getElementById('completion_prompt_manager_popup');
+      const editArea = document.getElementById('completion_prompt_manager_popup_edit');
+      if (editArea) editArea.style.display = 'flex';
+      if (popup) {
+        popup.style.display = 'block';
+        popup.classList.add('openDrawer');
+      }
+    });
+    document.getElementById('completion_prompt_manager_popup_entry_form_close')?.addEventListener('click', () => {
+      const popup = document.getElementById('completion_prompt_manager_popup');
+      if (popup) {
+        popup.classList.remove('openDrawer');
+        popup.style.display = 'none';
+      }
+    });
+  </script>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.7.0.js"></script>
 </body>
 </html>

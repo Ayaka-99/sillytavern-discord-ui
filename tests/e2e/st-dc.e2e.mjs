@@ -234,8 +234,8 @@ async function run() {
       }));
       assert.equal(swapCheck.apiParent, 'sys-settings-drawer');
       assert.equal(swapCheck.wiHosted, true);
-      assert.equal(swapCheck.wiDashCards, 2, '世界书页应渲染独立总览看板（生效范围 + 全部世界书）');
-      assert.ok(swapCheck.wiGlobalPills.includes('都市雨夜设定集'));
+      assert.equal(swapCheck.wiDashCards, 1, '世界书页应渲染紧凑合体总览看板（生效条 + 全部世界书）');
+      assert.ok(swapCheck.wiGlobalPills.some((t) => t.includes('都市雨夜设定集')));
       assert.equal(swapCheck.wiBookCount, 3);
       // 点击书名卡片切换原生 #world_editor_select
       await page.click('.stdc-wi-book-btn:has-text("星港编年史")');
@@ -329,6 +329,12 @@ async function run() {
     await step('T10: 手机端点击左侧服务器进入 #频道树，再进入独立聊天页与底部抽屉资料卡', async () => {
       await mPage.click('[data-rail-key="group:grp-cafe-01"]');
       await mPage.waitForSelector('.stdc-branch-row');
+      const chPreviewCheck = await mPage.evaluate(() => ({
+        rootPreview: document.querySelector('.stdc-channel-row .stdc-channel-preview')?.textContent?.trim() || '',
+        branchPreview: document.querySelector('.stdc-branch-row .stdc-branch-preview')?.textContent?.trim() || '',
+      }));
+      assert.ok(chPreviewCheck.rootPreview.includes('星际咖啡馆'), `存档频道必须显示最近一则消息，实测=${chPreviewCheck.rootPreview}`);
+      assert.ok(chPreviewCheck.branchPreview.includes('全下'), `分支频道也应显示最近一则消息，实测=${chPreviewCheck.branchPreview}`);
       await snap(mPage, 'mobile-channels-onyx.png');
 
       await mPage.click('.stdc-channel-row');
@@ -366,6 +372,7 @@ async function run() {
           ),
           userNameHidden,
           quoteDistinct: Boolean(qEl && bodyEl && getComputedStyle(qEl).color !== getComputedStyle(bodyEl).color),
+          softProseColor: bodyEl ? getComputedStyle(bodyEl).color : '',
           toastDiscordStyled: Boolean(
             toastStyle &&
             toastStyle.backgroundImage === 'none' &&
@@ -384,6 +391,7 @@ async function run() {
       assert.equal(mChatCheck.userRightAligned, true, '一问一答模式下用户气泡应靠右排布');
       assert.equal(mChatCheck.userNameHidden, true, '用户气泡不应显示用户名称');
       assert.equal(mChatCheck.quoteDistinct, true, '角色台词应渲染独立高亮颜色');
+      assert.equal(mChatCheck.softProseColor, 'rgb(207, 212, 220)', `Onyx 默认正文应采用护眼柔和灰白，实测=${mChatCheck.softProseColor}`);
       assert.equal(mChatCheck.toastDiscordStyled, true, '弹出消息通知 (toastr) 必须切换为 Discord 卡片样式');
       assert.equal(mChatCheck.toastFitsViewport, true, '手机端弹出通知必须完整落在顶栏下方与视口边界内，绝不可右侧溢出');
       await snap(mPage, 'mobile-chat-onyx.png');
@@ -418,10 +426,50 @@ async function run() {
         topTogglesVisible: Array.from(document.querySelectorAll('#top-settings-holder .drawer-toggle'))
           .filter((el) => getComputedStyle(el).display !== 'none' || el.getBoundingClientRect().height > 0).length,
         settingsTopHit: Boolean(document.elementFromPoint(195, 24)?.closest('#stdc-settings-layer')),
+        bookButtons: document.querySelectorAll('.stdc-wi-book-btn').length,
+        popupAboveGlobal: document.getElementById('world_popup').getBoundingClientRect().top
+          < document.getElementById('wiTopBlock').getBoundingClientRect().top,
+        compactBtnHeight: document.getElementById('world_popup_new').getBoundingClientRect().height,
       }));
       assert.equal(mWiCheck.topTogglesVisible, 0, '手机端设置页不可出现酒馆原生顶栏图标');
       assert.equal(mWiCheck.settingsTopHit, true, '手机端设置顶栏不可被原生顶栏遮挡');
+      assert.equal(mWiCheck.bookButtons, 3, '世界书独立看板应渲染全部 3 本世界书');
+      assert.equal(mWiCheck.popupAboveGlobal, true, '世界书编辑设置栏必须紧贴条目最上方，位于全局激活设置之前');
+      assert.ok(mWiCheck.compactBtnHeight <= 32, `世界书工具栏小图标应压缩至 <=32px，实测=${mWiCheck.compactBtnHeight}`);
+
+      // 校验世界书批量管理：勾选 1 本 -> 批量删除（二次确认） -> 列表实时移除
+      await mPage.click('.stdc-wi-head-actions button:has-text("批量管理")');
+      await mPage.click('[data-wi-book="旧书店人物志"]');
+      await mPage.click('.stdc-wi-batch-btn.is-danger');
+      await mPage.click('.stdc-wi-batch-btn.is-confirm');
+      await mPage.waitForFunction(() => document.querySelectorAll('.stdc-wi-book-btn').length === 2);
       await snap(mPage, 'mobile-worldinfo-onyx.png');
+
+      // 校验预设管理页：紧凑纯图标按钮 + 点击提示词条目弹出 #completion_prompt_manager_popup 且位于设置层之上
+      await mPage.click('[aria-label="返回设置分类"]');
+      await mPage.click('[data-settings-tab="presets"]');
+      await mPage.waitForSelector('#stdc-settings-layer:not([hidden]) #left-nav-panel');
+      const presetIconWidth = await mPage.evaluate(() =>
+        document.getElementById('import_oai_preset').getBoundingClientRect().width,
+      );
+      assert.ok(presetIconWidth <= 34, `预设管理页纯图标按钮应压缩为紧凑圆形 (<=34px)，实测=${presetIconWidth}`);
+      await snap(mPage, 'mobile-presets-onyx.png');
+
+      await mPage.click('#mock_edit_prompt_btn');
+      await mPage.waitForSelector('#completion_prompt_manager_popup.openDrawer');
+      const pmHit = await mPage.evaluate(() => {
+        const popup = document.getElementById('completion_prompt_manager_popup');
+        const box = popup.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + 80);
+        return {
+          visible: box.width > 200 && box.height > 200,
+          onTop: Boolean(hit?.closest('#completion_prompt_manager_popup')),
+        };
+      });
+      assert.equal(pmHit.visible, true, '点击预设条目后必须弹出 #completion_prompt_manager_popup');
+      assert.equal(pmHit.onTop, true, '#completion_prompt_manager_popup 必须位于 ST-DC 设置层之上，不可被遮挡');
+      await snap(mPage, 'mobile-prompt-edit-onyx.png');
+      await mPage.click('#completion_prompt_manager_popup_entry_form_close');
 
       // 切换到手机端「人设管理」验证无竖排挤字、无刺眼白框、无黑底立体 standoutHeader
       await mPage.click('[aria-label="返回设置分类"]');

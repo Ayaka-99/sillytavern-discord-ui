@@ -1,12 +1,13 @@
-import { svgIcon } from '../core/icons.js?v=0.6.0';
+import { svgIcon } from '../core/icons.js?v=0.7.0';
 import {
   buildChatBranchTree,
   formatChannelLabel,
   formatRelativeZh,
+  parseStTimestamp,
   stripJsonlExt,
-} from '../core/time-format.js?v=0.6.0';
-import { stripMarkup } from '../core/search-utils.js?v=0.6.0';
-import { createAvatarElement } from './shell.js?v=0.6.0';
+} from '../core/time-format.js?v=0.7.0';
+import { stripMarkup } from '../core/search-utils.js?v=0.7.0';
+import { createAvatarElement } from './shell.js?v=0.7.0';
 
 export function dedupeRecentByEntity(items) {
   const byEntity = new Map();
@@ -583,6 +584,9 @@ export function mountChannelList({
         row.tabIndex = 0;
         row.title = node.file_name;
 
+        const topRow = doc.createElement('div');
+        topRow.className = 'stdc-channel-row-top';
+
         const iconSpan = doc.createElement('span');
         iconSpan.className = 'stdc-channel-hash';
         iconSpan.innerHTML = svgIcon('hash', 'stdc-ico stdc-ico--sm');
@@ -591,13 +595,21 @@ export function mountChannelList({
         textSpan.className = 'stdc-channel-name';
         textSpan.textContent = formatChannelLabel(node.file_name, entity.name);
 
-        row.append(iconSpan, textSpan);
+        topRow.append(iconSpan, textSpan);
+
+        const relTime = formatRelativeZh(parseStTimestamp(node.last_mes));
+        if (relTime) {
+          const timeSpan = doc.createElement('span');
+          timeSpan.className = 'stdc-channel-time';
+          timeSpan.textContent = relTime;
+          topRow.appendChild(timeSpan);
+        }
 
         if (Number.isFinite(node.chat_items) && node.chat_items > 0) {
           const countPill = doc.createElement('span');
           countPill.className = 'stdc-channel-count';
           countPill.textContent = String(node.chat_items);
-          row.appendChild(countPill);
+          topRow.appendChild(countPill);
         }
 
         const pinBtn = doc.createElement('button');
@@ -614,7 +626,19 @@ export function mountChannelList({
           });
           void refreshChannels(store.get('railSelection'));
         });
-        row.appendChild(pinBtn);
+        topRow.appendChild(pinBtn);
+
+        const previewEl = doc.createElement('div');
+        previewEl.className = 'stdc-channel-preview';
+        const cleanPreview = node.mes ? stripMarkup(node.mes) : '';
+        if (cleanPreview) {
+          previewEl.textContent = cleanPreview;
+        } else {
+          previewEl.textContent = '暂无最近消息';
+          previewEl.classList.add('is-empty');
+        }
+
+        row.append(topRow, previewEl);
 
         const openNode = () => onOpenChat(
           isGroup
@@ -630,7 +654,7 @@ export function mountChannelList({
         });
         listEl.appendChild(row);
 
-        // └ 子串/分支节点渲染（对齐实拍图 3 左侧树形连接线）
+        // └ 子串/分支节点渲染（对齐实拍图 3 左侧树形连接线 + 最近消息预览）
         if (Array.isArray(node.children) && node.children.length > 0) {
           const branchWrap = doc.createElement('div');
           branchWrap.className = 'stdc-branch-list';
@@ -646,11 +670,40 @@ export function mountChannelList({
             connector.className = 'stdc-branch-spine';
             connector.setAttribute('aria-hidden', 'true');
 
+            const bBody = doc.createElement('div');
+            bBody.className = 'stdc-branch-body';
+
+            const bHead = doc.createElement('div');
+            bHead.className = 'stdc-branch-head';
             const bName = doc.createElement('span');
             bName.className = 'stdc-branch-name';
             bName.textContent = formatChannelLabel(child.file_name, entity.name);
+            bHead.appendChild(bName);
 
-            bRow.append(connector, bName);
+            const childRel = formatRelativeZh(parseStTimestamp(child.last_mes));
+            if (childRel) {
+              const cTime = doc.createElement('span');
+              cTime.className = 'stdc-channel-time';
+              cTime.textContent = childRel;
+              bHead.appendChild(cTime);
+            }
+            if (Number.isFinite(child.chat_items) && child.chat_items > 0) {
+              const cCount = doc.createElement('span');
+              cCount.className = 'stdc-channel-count';
+              cCount.textContent = String(child.chat_items);
+              bHead.appendChild(cCount);
+            }
+            bBody.appendChild(bHead);
+
+            const childPreview = child.mes ? stripMarkup(child.mes) : '';
+            if (childPreview) {
+              const bSub = doc.createElement('div');
+              bSub.className = 'stdc-branch-preview';
+              bSub.textContent = childPreview;
+              bBody.appendChild(bSub);
+            }
+
+            bRow.append(connector, bBody);
             bRow.addEventListener('click', () => onOpenChat(
               isGroup
                 ? { kind: 'group', group: String(entity.id), file: childBare }

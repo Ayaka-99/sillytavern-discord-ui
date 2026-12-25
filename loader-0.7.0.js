@@ -1,5 +1,5 @@
 // ST-DC 零依赖安全启动入口（带版本号文件名以绕过酒馆 express.static max-age=3600 缓存）
-const STDC_VERSION = '0.6.0';
+const STDC_VERSION = '0.7.0';
 
 function showStartupError(error) {
   const detail = error instanceof Error ? error.message : String(error);

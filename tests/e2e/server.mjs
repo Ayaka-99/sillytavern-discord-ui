@@ -193,6 +193,13 @@ export async function startFixtureServer() {
       return;
     }
 
+    if (req.method === 'POST' && p === '/api/worldinfo/delete') {
+      const body = await readJsonBody(req);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, deleted: body.name || '' }));
+      return;
+    }
+
     if (req.method === 'POST' && (p === '/api/chats/get' || p === '/api/chats/group/get')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify([
