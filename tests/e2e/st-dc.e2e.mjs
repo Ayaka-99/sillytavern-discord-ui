@@ -105,7 +105,7 @@ async function run() {
       assert.equal(attrs.saveCountBadge, '2存档', '多存档角色应展示紧凑存档数胶囊');
       assert.equal(attrs.railCharCount, 3, '左侧轨道仅常驻已收藏角色，绝不镜像重复右侧全部近期角色');
       assert.equal(attrs.railHasUnstarredCll, false, '未收藏的近期对话角色绝不可重复塞进左侧轨道');
-      assert.equal(attrs.railToolCount, 4, '左侧轨道应提供 4 个高频酒馆工作区直达圆钮');
+      assert.equal(attrs.railToolCount, 5, '左侧轨道应提供 5 个高频酒馆工作区直达圆钮（含角色卡管理）');
       assert.equal(attrs.railFolderCount, 0, '左侧轨道绝不可出现占位标签文件夹');
       assert.equal(attrs.yuwanRailBadge, '2', '已收藏多存档角色在左侧头像应显示红底存档数角标');
       const typo = await page.evaluate(() => ({
@@ -697,6 +697,92 @@ async function run() {
       assert.equal(conflict.hasConflict, true);
       assert.equal(conflict.alertHidden, false);
       assert.match(conflict.toastText, /Claude Web/);
+    });
+
+    await step('T13: 桌机未选对话隐藏原生 welcomePanel + 空资料栏自动收起 + 侧栏/左轨一键直达角色卡管理', async () => {
+      // 模拟用户上次开启了右侧资料栏并持久在 localStorage，再无激活对话进入桌机页
+      await sPage.addInitScript(() => {
+        window.localStorage.setItem('st-dc:inspectorOpen', 'true');
+      });
+      await sPage.goto(`${server.baseUrl}/?st_dc=on&st_dc_layout=pc`, { waitUntil: 'networkidle' });
+      await sPage.waitForSelector('#stdc-app');
+      // 模拟酒馆初始加载出原生 welcomePanel + assistant_message + welcome_prompt
+      await sPage.evaluate(() => {
+        const ctx = window.SillyTavern.getContext();
+        ctx.characterId = undefined;
+        ctx.groupId = null;
+        ctx.chatId = null;
+        ctx.chat = [];
+        const chat = document.getElementById('chat');
+        chat.innerHTML = `
+          <div class="welcomePanel" style="min-height: 900px;">
+            <div class="welcomeHeaderTitle">SillyTavern 1.19.0 'release'</div>
+            <div class="welcomeRecent"><div class="recentChatList"><div class="recentChat">最近的聊天</div></div></div>
+          </div>
+          <div class="mes" mesid="0" is_user="false" is_system="false" type="assistant_message"><div class="mes_block"><div class="mes_text">If you're connected to an API, try asking me something!</div></div></div>
+          <div class="mes" mesid="1" is_user="false" is_system="true" type="welcome_prompt"><div class="mes_block"><div class="mes_text">Read the Official Documentation</div></div></div>
+        `;
+        ctx.eventSource.emit('chat_id_changed');
+      });
+      await sPage.waitForTimeout(220);
+
+      const welcomeCheck = await sPage.evaluate(() => {
+        const panel = document.querySelector('#chat > .welcomePanel');
+        const assistantMes = document.querySelector('#chat > .mes[type="assistant_message"]');
+        const promptMes = document.querySelector('#chat > .mes[type="welcome_prompt"]');
+        const hero = document.querySelector('#chat > #stdc-chat-hero.stdc-chat-hero--empty');
+        const jumpBtn = document.getElementById('stdc-jump-bottom');
+        const sheldBox = document.getElementById('sheld').getBoundingClientRect();
+        const headerBox = document.getElementById('stdc-chat-header').getBoundingClientRect();
+        const formBox = document.getElementById('form_sheld').getBoundingClientRect();
+        const dividers = document.querySelectorAll('#chat > .stdc-date-divider').length;
+        const pillText = document.querySelector('.stdc-pill-cta')?.textContent?.trim() || '';
+        const hasRailCharTool = Boolean(document.querySelector('[data-rail-key="tool:character"]'));
+        return {
+          hasActive: document.documentElement.dataset.stdcHasActive,
+          inspectorActive: document.documentElement.dataset.stdcInspectorActive,
+          panelDisplay: getComputedStyle(panel).display,
+          assistantDisplay: getComputedStyle(assistantMes).display,
+          promptDisplay: getComputedStyle(promptMes).display,
+          heroVisible: Boolean(hero) && hero.getBoundingClientRect().height > 60,
+          jumpHidden: jumpBtn ? jumpBtn.hidden : true,
+          dividers,
+          sheldRightGap: Math.round(window.innerWidth - sheldBox.right),
+          headerRightGap: Math.round(window.innerWidth - headerBox.right),
+          formBottomGap: Math.round(window.innerHeight - formBox.bottom),
+          pillText,
+          hasRailCharTool,
+        };
+      });
+      assert.equal(welcomeCheck.hasActive, 'off');
+      assert.equal(welcomeCheck.inspectorActive, 'off', '未选中角色时右侧空资料栏必须自动收起');
+      assert.equal(welcomeCheck.panelDisplay, 'none', '原生 .welcomePanel 必须彻底隐藏');
+      assert.equal(welcomeCheck.assistantDisplay, 'none', '无对话时的原生 assistant_message 必须彻底隐藏');
+      assert.equal(welcomeCheck.promptDisplay, 'none', '原生 welcome_prompt 必须彻底隐藏');
+      assert.equal(welcomeCheck.heroVisible, true, 'ST-DC 欢迎 Hero 必须清晰展示');
+      assert.equal(welcomeCheck.jumpHidden, true, '欢迎页不得误弹出「回到底部」悬浮按钮');
+      assert.equal(welcomeCheck.dividers, 0, '隐藏的欢迎消息不得衍生多余日期分隔线');
+      assert.ok(welcomeCheck.sheldRightGap <= 1, `未选对话时 #sheld 应铺满右侧，实测右留白=${welcomeCheck.sheldRightGap}px`);
+      assert.ok(welcomeCheck.headerRightGap <= 1, `未选对话时顶栏应铺满右侧，实测右留白=${welcomeCheck.headerRightGap}px`);
+      assert.ok(welcomeCheck.formBottomGap <= 2, `底部输入框应贴齐视口底边，实测底留白=${welcomeCheck.formBottomGap}px`);
+      assert.equal(welcomeCheck.pillText, '管理角色卡', '私信栏主胶囊应直达「管理角色卡」');
+      assert.equal(welcomeCheck.hasRailCharTool, true, '左侧轨道应提供「角色卡管理」常驻入口');
+      await snap(sPage, 'desktop-welcome-dark.png');
+
+      // 点击私信栏顶部「管理角色卡」胶囊，应一键打开 #right-nav-panel 角色列表
+      await sPage.click('.stdc-pill-cta');
+      await sPage.waitForTimeout(160);
+      const charMgr = await sPage.evaluate(() => ({
+        settingsOpen: document.documentElement.dataset.stdcSettings,
+        mountedInStage: Boolean(document.querySelector('.stdc-settings-stage #right-nav-panel')),
+        listVisible: getComputedStyle(document.getElementById('rm_characters_block')).display !== 'none',
+        pinHidden: getComputedStyle(document.getElementById('rm_button_panel_pin_div')).display === 'none',
+      }));
+      assert.equal(charMgr.settingsOpen, 'open');
+      assert.equal(charMgr.mountedInStage, true, '点击「管理角色卡」必须直接承载 #right-nav-panel');
+      assert.equal(charMgr.listVisible, true, '必须直接呈现角色卡列表面板');
+      assert.equal(charMgr.pinHidden, true, '原生浮动图钉必须隐藏');
+      await snap(sPage, 'desktop-char-manager-dark.png');
     });
 
     await safeCtx.close();

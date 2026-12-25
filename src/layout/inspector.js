@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.8.4';
-import { createAvatarElement } from './shell.js?v=0.8.4';
+import { svgIcon } from '../core/icons.js?v=0.8.5';
+import { createAvatarElement } from './shell.js?v=0.8.5';
 
 /**
  * 右侧角色资料栏（桌机） & 底部抽屉资料卡（手机 1:1 对齐实拍图 4）。
@@ -63,13 +63,18 @@ export function mountInspector({
       ? store.get('mobilePane') === 'inspector'
       : Boolean(store.get('inspectorOpen'));
 
-    backdrop.hidden = !(isMobile && isOpen);
-    container.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-
     const target = resolveTarget();
+    const hasTarget = Boolean(target?.entity);
+    const desktopVisible = !isMobile && isOpen && hasTarget;
+    if (doc.documentElement) {
+      doc.documentElement.dataset.stdcInspectorActive = desktopVisible ? 'on' : 'off';
+    }
+    backdrop.hidden = !(isMobile && isOpen);
+    container.setAttribute('aria-hidden', (isMobile ? isOpen : desktopVisible) ? 'false' : 'true');
+
     container.textContent = '';
 
-    if (!target || !target.entity) {
+    if (!hasTarget) {
       const empty = doc.createElement('div');
       empty.className = 'stdc-empty-state';
       empty.textContent = '请先选择一个角色或群聊以查看资料卡';
@@ -374,6 +379,11 @@ export function mountInspector({
     clearOverride() {
       overrideTarget = null;
       render();
+    },
+    destroy() {
+      if (doc.documentElement) {
+        delete doc.documentElement.dataset.stdcInspectorActive;
+      }
     },
   };
 }

@@ -37,6 +37,16 @@
     .fa-recycle::before { content: "R"; }
     .fa-trash-can::before { content: "X"; }
     .fa-key::before { content: "K"; }
+    .fa-list-ul::before { content: "☰"; }
+    .fa-user-plus::before { content: "+"; }
+    .fa-file-import::before { content: "↓"; }
+    .fa-cloud-arrow-down::before { content: "☁"; }
+    .fa-users-gear::before { content: "👥"; }
+    .fa-search::before { content: "⌕"; }
+    .fa-table-cells-large::before { content: "⊞"; }
+    .fa-edit::before { content: "✎"; }
+    .fa-check-double::before { content: "✓✓"; }
+    .fa-trash::before { content: "✕"; }
   </style>
 </head>
 <body>
@@ -277,10 +287,52 @@
       <div class="drawer" id="rightNavDrawer">
         <div class="drawer-toggle"><div class="drawer-icon"></div></div>
         <div id="right-nav-panel" class="drawer-content closedDrawer">
-          <h4>角色卡与群聊管理</h4>
-          <button id="rm_button_create" type="button">新建角色卡</button>
-          <button id="character_import_button" type="button">导入角色卡</button>
-          <button id="rm_button_group_chats" type="button">新建群聊</button>
+          <div id="right-nav-panelheader" class="fa-solid fa-grip drag-grabber"></div>
+          <div id="CharListButtonAndHotSwaps" class="flex-container flexnowrap">
+            <div class="flexFlowColumn flex-container">
+              <div id="rm_button_panel_pin_div"><input type="checkbox" id="rm_button_panel_pin"></div>
+              <div class="right_menu_button fa-solid fa-list-ul" id="rm_button_characters" title="返回角色列表"></div>
+            </div>
+            <div id="HotSwapWrapper" class="flex-container wide100p">
+              <div class="hotswap avatars_inline">收藏快捷切换</div>
+            </div>
+          </div>
+          <div id="rm_characters_block" class="right_menu">
+            <div id="rm_button_bar">
+              <div id="rm_button_create" title="新建角色卡" class="menu_button fa-solid fa-user-plus"></div>
+              <div id="character_import_button" title="导入角色卡" class="menu_button fa-solid fa-file-import"></div>
+              <div id="external_import_button" title="从链接导入" class="menu_button fa-solid fa-cloud-arrow-down"></div>
+              <div id="rm_button_group_chats" title="新建群聊" class="menu_button fa-solid fa-users-gear"></div>
+              <select id="character_sort_order" class="flex1 text_pole"><option>最近聊天</option><option>A-Z</option></select>
+              <div id="rm_button_search" class="right_menu_button fa-solid fa-search" title="搜索角色"></div>
+            </div>
+            <div id="form_character_search_form">
+              <input id="character_search_bar" class="text_pole width100p" type="search" placeholder="搜索角色卡…">
+            </div>
+            <div id="rm_print_characters_pagination">
+              <i id="charListGridToggle" class="fa-solid fa-table-cells-large menu_button" title="网格视图"></i>
+              <i id="bulkEditButton" class="fa-solid fa-edit menu_button" title="批量管理"></i>
+              <i id="bulkSelectAllButton" class="fa-solid fa-check-double menu_button" title="全选"></i>
+              <i id="bulkDeleteButton" class="fa-solid fa-trash menu_button" title="批量删除"></i>
+            </div>
+            <div id="rm_print_characters_block" class="flexFlowColumn">
+              <div class="character_select" data-chid="0">
+                <div class="avatar"><img src="/thumbnail?type=avatar&amp;file=yuwan.svg" alt="鱼丸"></div>
+                <div class="character_select_container">
+                  <div class="character_name_block"><span class="ch_name">鱼丸</span><small class="character_version">v2.1</small></div>
+                  <div class="ch_description">深夜咖啡馆常客 · 毒舌但可靠的伙伴</div>
+                </div>
+              </div>
+              <div class="character_select" data-chid="1">
+                <div class="avatar"><img src="/thumbnail?type=avatar&amp;file=yukari.svg" alt="ゆかり"></div>
+                <div class="character_select_container">
+                  <div class="character_name_block"><span class="ch_name">ゆかり</span><small class="character_version">v1.4</small></div>
+                  <div class="ch_description">古旧书店店主 · 偏爱雨夜怪谈</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="rm_ch_create_block" class="right_menu" style="display:none;"></div>
         </div>
       </div>
   </div>
@@ -577,8 +629,13 @@
         tags,
         tagMap,
         get characterId() { return currentCharacterId; },
+        set characterId(v) { currentCharacterId = v; },
         get groupId() { return currentGroupId; },
+        set groupId(v) { currentGroupId = v; },
+        get chatId() { return currentChatId; },
+        set chatId(v) { currentChatId = v; },
         get chat() { return window.__mockChat || []; },
+        set chat(v) { window.__mockChat = v; },
         get name1() { return currentPersonaName; },
         set name1(v) { currentPersonaName = v; },
         onlineStatus: 'connected',
@@ -710,6 +767,6 @@
       }
     });
   </script>
-  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.8.4.js"></script>
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader-0.8.5.js"></script>
 </body>
 </html>

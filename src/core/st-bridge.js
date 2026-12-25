@@ -1,5 +1,5 @@
-import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.8.4';
-import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.8.4';
+import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.8.5';
+import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.8.5';
 
 const PINNED_CHATS_KEY = 'pinnedChats';
 

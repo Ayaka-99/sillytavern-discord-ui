@@ -1,5 +1,5 @@
 // ST-DC 世界书独立前端看板：紧凑总览 + 批量管理（批量启用/停用全局、批量删除）+ 单击编辑。
-import { svgIcon } from '../core/icons.js?v=0.8.4';
+import { svgIcon } from '../core/icons.js?v=0.8.5';
 
 export function mountWorldDashboard({ stage, doc, win, bridge }) {
   const dash = doc.createElement('div');

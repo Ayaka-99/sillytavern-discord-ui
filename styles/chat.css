@@ -18,7 +18,7 @@
   z-index: var(--stdc-z-header);
 }
 
-html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector="open"] #stdc-chat-header {
+html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector-active="on"] #stdc-chat-header {
   right: var(--stdc-inspector-width);
 }
 
@@ -140,10 +140,10 @@ html[data-stdc-enabled="on"] #sheld {
   top: var(--stdc-header-height) !important;
   left: calc(var(--stdc-rail-width) + var(--stdc-sidebar-width)) !important;
   right: 0 !important;
-  bottom: var(--stdc-kbd-offset, 0px) !important;
+  bottom: auto !important;
   width: auto !important;
   max-width: none !important;
-  height: calc(var(--stdc-vvh) - var(--stdc-header-height) - var(--stdc-kbd-offset, 0px)) !important;
+  height: calc(var(--stdc-vvh) - var(--stdc-header-height)) !important;
   margin: 0 !important;
   padding: 0 !important;
   background: var(--stdc-bg-canvas) !important;
@@ -154,8 +154,22 @@ html[data-stdc-enabled="on"] #sheld {
   z-index: var(--stdc-z-chat) !important;
 }
 
-html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector="open"] #sheld {
+html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector-active="on"] #sheld {
   right: var(--stdc-inspector-width) !important;
+}
+
+/* 彻底隐藏酒馆原生欢迎面板与引导消息（左侧私信/角色栏已完全接管最近对话选择，避免主视口重复堆叠） */
+html[data-stdc-enabled="on"] #chat > .welcomePanel,
+html[data-stdc-enabled="on"] #chat > .mes[type="welcome_prompt"],
+html[data-stdc-enabled="on"][data-stdc-has-active="off"] #chat > .mes[type="assistant_message"] {
+  display: none !important;
+}
+
+html[data-stdc-enabled="on"][data-stdc-has-active="off"] #chat {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  padding: 16px 20px !important;
 }
 
 html[data-stdc-enabled="on"] #chat {
@@ -184,8 +198,9 @@ html[data-stdc-enabled="on"] #chat {
 .stdc-chat-hero--empty {
   align-items: center;
   text-align: center;
-  margin: 12vh auto 0;
-  max-width: 420px;
+  margin: auto;
+  padding: 20px 16px;
+  max-width: 440px;
 }
 .stdc-hero-empty-icon {
   width: 64px;
@@ -216,9 +231,17 @@ html[data-stdc-enabled="on"] #chat {
   gap: 8px;
   margin-top: 4px;
 }
+.stdc-chat-hero--empty .stdc-hero-actions {
+  justify-content: center;
+  margin-top: 8px;
+}
 
 .stdc-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: none;
   border-radius: var(--stdc-radius-pill);
   padding: 8px 16px;
@@ -1116,7 +1139,7 @@ html[data-stdc-enabled="on"] #extensionsMenu .list-group-item:hover {
   flex-direction: column;
 }
 
-html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector="open"] #stdc-inspector {
+html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector-active="on"] #stdc-inspector {
   transform: translate3d(0, 0, 0);
   visibility: visible;
   pointer-events: auto;

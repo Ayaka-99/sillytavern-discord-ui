@@ -1,11 +1,11 @@
-import { svgIcon } from '../core/icons.js?v=0.8.4';
+import { svgIcon } from '../core/icons.js?v=0.8.5';
 import {
   formatChannelLabel,
   formatDateDividerZh,
   formatMessageTimeZh,
   parseStTimestamp,
-} from '../core/time-format.js?v=0.8.4';
-import { createAvatarElement } from '../layout/shell.js?v=0.8.4';
+} from '../core/time-format.js?v=0.8.5';
+import { createAvatarElement } from '../layout/shell.js?v=0.8.5';
 
 const GROUP_WINDOW_MS = 7 * 60_000;
 
@@ -15,6 +15,8 @@ export function mountChatDecorator({
   bridge,
   onOpenInspector,
   onStartNewChat,
+  onOpenCharacterManager,
+  onOpenSettings,
 }) {
   let observer = null;
   let rafId = 0;
@@ -401,19 +403,47 @@ export function mountChatDecorator({
     let hero = chatEl.querySelector(':scope > #stdc-chat-hero');
 
     if (!active) {
+      if (hero && hero.dataset.heroSig === 'empty') {
+        if (chatEl.firstElementChild !== hero) chatEl.prepend(hero);
+        return;
+      }
       if (!hero) {
         hero = doc.createElement('div');
         hero.id = 'stdc-chat-hero';
-        hero.className = 'stdc-chat-hero stdc-chat-hero--empty';
-      } else {
-        hero.className = 'stdc-chat-hero stdc-chat-hero--empty';
-        hero.textContent = '';
       }
-      hero.innerHTML = `
-        <div class="stdc-hero-empty-icon">${svgIcon('dm', 'stdc-ico stdc-ico--lg')}</div>
-        <h2 class="stdc-hero-title">欢迎来到 Discord 风格酒馆</h2>
-        <p class="stdc-hero-desc">从左侧选择任意角色、群聊或存档频道开始对话，或点击左下角齿轮打开完整酒馆设置。</p>
-      `;
+      hero.className = 'stdc-chat-hero stdc-chat-hero--empty';
+      hero.dataset.heroSig = 'empty';
+      hero.textContent = '';
+
+      const iconBox = doc.createElement('div');
+      iconBox.className = 'stdc-hero-empty-icon';
+      iconBox.innerHTML = svgIcon('dm', 'stdc-ico stdc-ico--lg');
+
+      const title = doc.createElement('h2');
+      title.className = 'stdc-hero-title';
+      title.textContent = '欢迎来到 Discord 风格酒馆';
+
+      const desc = doc.createElement('p');
+      desc.className = 'stdc-hero-desc';
+      desc.textContent = '从左侧选择任意角色、群聊或存档频道开始对话，也可一键管理角色卡或配置 API。';
+
+      const actions = doc.createElement('div');
+      actions.className = 'stdc-hero-actions';
+
+      const manageBtn = doc.createElement('button');
+      manageBtn.type = 'button';
+      manageBtn.className = 'stdc-btn stdc-btn--subtle';
+      manageBtn.innerHTML = `${svgIcon('users', 'stdc-ico stdc-ico--sm')}<span>管理角色卡</span>`;
+      manageBtn.addEventListener('click', () => onOpenCharacterManager?.());
+
+      const apiBtn = doc.createElement('button');
+      apiBtn.type = 'button';
+      apiBtn.className = 'stdc-btn stdc-btn--subtle';
+      apiBtn.innerHTML = `${svgIcon('plug', 'stdc-ico stdc-ico--sm')}<span>API 与模型设置</span>`;
+      apiBtn.addEventListener('click', () => onOpenSettings?.('api'));
+
+      actions.append(manageBtn, apiBtn);
+      hero.append(iconBox, title, desc, actions);
       if (chatEl.firstElementChild !== hero) chatEl.prepend(hero);
       return;
     }
@@ -475,6 +505,11 @@ export function mountChatDecorator({
     const chatEl = doc.getElementById('chat');
     if (!chatEl) return;
 
+    const active = bridge.getActiveEntity();
+    if (doc.documentElement) {
+      doc.documentElement.dataset.stdcHasActive = active ? 'on' : 'off';
+    }
+
     cleanupStaleMetaNodes();
     ensureHeroAndEmptyState(chatEl);
 
@@ -488,7 +523,12 @@ export function mountChatDecorator({
       oldDiv.remove();
     }
 
-    const mesList = Array.from(chatEl.querySelectorAll(':scope > .mes'));
+    const mesList = Array.from(chatEl.querySelectorAll(':scope > .mes')).filter((el) => {
+      const msgType = el.getAttribute('type');
+      if (msgType === 'welcome_prompt') return false;
+      if (!active && msgType === 'assistant_message') return false;
+      return true;
+    });
     let lastAiIndex = -1;
     for (let i = mesList.length - 1; i >= 0; i -= 1) {
       if (mesList[i].getAttribute('is_user') !== 'true' && mesList[i].getAttribute('is_system') !== 'true') {
@@ -602,6 +642,10 @@ export function mountChatDecorator({
 
   function updateJumpBottomVisibility(chatEl) {
     if (!jumpBottomBtn || !chatEl) return;
+    if (!bridge.getActiveEntity()) {
+      jumpBottomBtn.hidden = true;
+      return;
+    }
     const distance = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight;
     jumpBottomBtn.hidden = distance < 240;
   }
@@ -673,6 +717,9 @@ export function mountChatDecorator({
     }
     closeMoreMenu();
     restoreMovedMetaNodes();
+    if (doc.documentElement) {
+      delete doc.documentElement.dataset.stdcHasActive;
+    }
     if (jumpBottomBtn) {
       jumpBottomBtn.remove();
       jumpBottomBtn = null;

@@ -1,17 +1,17 @@
-import { createStore } from './core/state.js?v=0.8.4';
-import { createDomMover } from './core/dom-mover.js?v=0.8.4';
-import { createStBridge } from './core/st-bridge.js?v=0.8.4';
-import { svgIcon } from './core/icons.js?v=0.8.4';
-import { createShell } from './layout/shell.js?v=0.8.4';
-import { mountGuildRail } from './layout/rail.js?v=0.8.4';
-import { mountChannelList } from './layout/channel-list.js?v=0.8.4';
-import { mountUserDock } from './layout/user-dock.js?v=0.8.4';
-import { mountChatHeader } from './layout/chat-header.js?v=0.8.4';
-import { mountInspector } from './layout/inspector.js?v=0.8.4';
-import { mountChatDecorator } from './chat/chat-decorator.js?v=0.8.4';
-import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.8.4';
-import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.8.4';
-import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.8.4';
+import { createStore } from './core/state.js?v=0.8.5';
+import { createDomMover } from './core/dom-mover.js?v=0.8.5';
+import { createStBridge } from './core/st-bridge.js?v=0.8.5';
+import { svgIcon } from './core/icons.js?v=0.8.5';
+import { createShell } from './layout/shell.js?v=0.8.5';
+import { mountGuildRail } from './layout/rail.js?v=0.8.5';
+import { mountChannelList } from './layout/channel-list.js?v=0.8.5';
+import { mountUserDock } from './layout/user-dock.js?v=0.8.5';
+import { mountChatHeader } from './layout/chat-header.js?v=0.8.5';
+import { mountInspector } from './layout/inspector.js?v=0.8.5';
+import { mountChatDecorator } from './chat/chat-decorator.js?v=0.8.5';
+import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.8.5';
+import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.8.5';
+import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.8.5';
 
 const STYLE_FILES = [
   '../styles/tokens.css',
@@ -39,7 +39,7 @@ function injectStyles(doc, version) {
   return links;
 }
 
-export async function startStDiscord({ version = '0.8.4', safety, win = globalThis.window } = {}) {
+export async function startStDiscord({ version = '0.8.5', safety, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc?.body) {
     await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
@@ -72,6 +72,25 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
       createMenuPopover.remove();
       createMenuPopover = null;
     }
+  }
+
+  function openCharacterManager({ mode = 'list' } = {}) {
+    settingsOverlay.open('character', { directDetail: true });
+    rail.render();
+    setTimeout(() => {
+      if (!store.get('settingsOpen') || store.get('settingsTab') !== 'character') return;
+      if (mode === 'list') {
+        const listBlock = doc.getElementById('rm_characters_block');
+        if (listBlock && win.getComputedStyle(listBlock).display === 'none') {
+          bridge.triggerNativeClick('#rm_button_characters');
+        }
+      } else if (mode === 'edit') {
+        const editBlock = doc.getElementById('rm_ch_create_block');
+        if (editBlock && win.getComputedStyle(editBlock).display === 'none' && bridge.getActiveEntity()) {
+          bridge.triggerNativeClick('#rm_button_selected_ch');
+        }
+      }
+    }, 40);
   }
 
   function openCreateMenu(anchorEl) {
@@ -120,6 +139,12 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
           settingsOverlay.open('character', { directDetail: true });
           setTimeout(() => bridge.triggerNativeClick('#rm_button_group_chats'), 50);
         },
+      },
+      {
+        icon: 'edit',
+        title: '管理全部角色卡',
+        desc: '编辑、导出、标签分类与批量删除',
+        action: () => openCharacterManager({ mode: 'list' }),
       },
     ];
 
@@ -233,6 +258,10 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
     bridge,
     onSelectRail: handleSelectRail,
     onOpenSettingsTab: (tabId) => {
+      if (tabId === 'character') {
+        openCharacterManager({ mode: 'list' });
+        return;
+      }
       settingsOverlay.open(tabId, { directDetail: true });
       rail.render();
     },
@@ -248,6 +277,7 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
     onOpenChat: handleOpenChat,
     onOpenInspector: (entity, kind) => handleToggleInspector(entity, kind),
     onOpenCreateMenu: openCreateMenu,
+    onOpenCharacterManager: () => openCharacterManager({ mode: 'list' }),
     onRecentLoaded: (meta) => rail.setRecentMeta(meta),
   });
 
@@ -282,7 +312,13 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
       handleCloseInspector();
       handleSelectRail(key);
     },
-    onOpenSettings: (tab) => settingsOverlay.open(tab, { directDetail: true }),
+    onOpenSettings: (tab) => {
+      if (tab === 'character') {
+        openCharacterManager({ mode: 'edit' });
+        return;
+      }
+      settingsOverlay.open(tab, { directDetail: true });
+    },
   });
 
   const chatDecorator = mountChatDecorator({
@@ -291,6 +327,8 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
     bridge,
     onOpenInspector: () => handleToggleInspector(),
     onStartNewChat: () => bridge.startNewChat(),
+    onOpenCharacterManager: () => openCharacterManager({ mode: 'list' }),
+    onOpenSettings: (tab) => settingsOverlay.open(tab, { directDetail: true }),
   });
 
   const composerEnhance = mountComposerEnhance({ doc, bridge });
@@ -394,6 +432,7 @@ export async function startStDiscord({ version = '0.8.4', safety, win = globalTh
       viewportGuard.destroy();
       composerEnhance.destroy();
       chatDecorator.destroy();
+      inspector.destroy?.();
       chatHeader.destroy();
       userDock.destroy();
       channelList.destroy();

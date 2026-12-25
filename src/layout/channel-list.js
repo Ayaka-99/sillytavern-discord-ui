@@ -1,13 +1,13 @@
-import { svgIcon } from '../core/icons.js?v=0.8.4';
+import { svgIcon } from '../core/icons.js?v=0.8.5';
 import {
   buildChatBranchTree,
   formatChannelLabel,
   formatRelativeZh,
   parseStTimestamp,
   stripJsonlExt,
-} from '../core/time-format.js?v=0.8.4';
-import { stripMarkup } from '../core/search-utils.js?v=0.8.4';
-import { createAvatarElement } from './shell.js?v=0.8.4';
+} from '../core/time-format.js?v=0.8.5';
+import { stripMarkup } from '../core/search-utils.js?v=0.8.5';
+import { createAvatarElement } from './shell.js?v=0.8.5';
 
 export function dedupeRecentByEntity(items) {
   const byEntity = new Map();
@@ -36,6 +36,7 @@ export function mountChannelList({
   onOpenChat,
   onOpenInspector,
   onOpenCreateMenu,
+  onOpenCharacterManager,
   onRecentLoaded,
 }) {
   let recentCache = { ok: true, error: null, items: [], loaded: false };
@@ -862,24 +863,23 @@ export function mountChannelList({
       }
     });
 
-    const addCharBtn = doc.createElement('button');
-    addCharBtn.type = 'button';
-    addCharBtn.className = 'stdc-pill-cta';
-    addCharBtn.innerHTML = `${svgIcon('userPlus', 'stdc-ico stdc-ico--sm')}<span>新建 / 导入角色</span>`;
-    addCharBtn.addEventListener('click', (e) => onOpenCreateMenu?.(e.currentTarget));
+    const manageCharBtn = doc.createElement('button');
+    manageCharBtn.type = 'button';
+    manageCharBtn.className = 'stdc-pill-cta';
+    manageCharBtn.title = '打开完整角色卡与群聊管理（编辑 / 导入 / 导出 / 批量删除）';
+    manageCharBtn.setAttribute('aria-label', '管理角色卡');
+    manageCharBtn.innerHTML = `${svgIcon('users', 'stdc-ico stdc-ico--sm')}<span>管理角色卡</span>`;
+    manageCharBtn.addEventListener('click', () => onOpenCharacterManager?.());
 
-    const newChatBtn = doc.createElement('button');
-    newChatBtn.type = 'button';
-    newChatBtn.className = 'stdc-brand-square-btn';
-    newChatBtn.title = '在当前角色下发起新对话';
-    newChatBtn.setAttribute('aria-label', '发起新对话');
-    newChatBtn.innerHTML = svgIcon('plus', 'stdc-ico stdc-ico--sm');
-    newChatBtn.addEventListener('click', () => {
-      const ok = bridge.startNewChat();
-      if (!ok) onOpenCreateMenu?.(newChatBtn);
-    });
+    const createBtn = doc.createElement('button');
+    createBtn.type = 'button';
+    createBtn.className = 'stdc-brand-square-btn';
+    createBtn.title = '新建或导入角色卡、群聊';
+    createBtn.setAttribute('aria-label', '新建或导入角色卡');
+    createBtn.innerHTML = svgIcon('plus', 'stdc-ico stdc-ico--sm');
+    createBtn.addEventListener('click', (e) => onOpenCreateMenu?.(e.currentTarget));
 
-    actionsBar.append(searchToggle, addCharBtn, newChatBtn);
+    actionsBar.append(searchToggle, manageCharBtn, createBtn);
 
     container.append(header, actionsBar);
 

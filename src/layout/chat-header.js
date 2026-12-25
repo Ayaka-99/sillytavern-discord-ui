@@ -1,6 +1,6 @@
-import { svgIcon } from '../core/icons.js?v=0.8.4';
-import { formatChannelLabel } from '../core/time-format.js?v=0.8.4';
-import { createAvatarElement } from './shell.js?v=0.8.4';
+import { svgIcon } from '../core/icons.js?v=0.8.5';
+import { formatChannelLabel } from '../core/time-format.js?v=0.8.5';
+import { createAvatarElement } from './shell.js?v=0.8.5';
 
 export function mountChatHeader({
   container,
@@ -28,7 +28,15 @@ export function mountChatHeader({
     }
 
     const chatEl = doc.getElementById('chat');
-    const mesNodes = chatEl ? Array.from(chatEl.querySelectorAll(':scope > .mes')) : [];
+    const active = bridge.getActiveEntity();
+    const mesNodes = chatEl
+      ? Array.from(chatEl.querySelectorAll(':scope > .mes')).filter((el) => {
+        const msgType = el.getAttribute('type');
+        if (msgType === 'welcome_prompt') return false;
+        if (!active && msgType === 'assistant_message') return false;
+        return true;
+      })
+      : [];
     const total = mesNodes.length;
 
     const pop = doc.createElement('div');
@@ -226,10 +234,11 @@ export function mountChatHeader({
     floorBtn.innerHTML = svgIcon('layers', 'stdc-ico stdc-ico--sm');
     floorBtn.addEventListener('click', () => openFloorJumpPopover(floorBtn));
 
+    const inspectorActive = Boolean(active) && Boolean(inspectorOpen);
     const inspectorBtn = doc.createElement('button');
     inspectorBtn.type = 'button';
-    inspectorBtn.className = `stdc-header-icon-btn ${inspectorOpen ? 'is-active' : ''}`.trim();
-    inspectorBtn.title = inspectorOpen ? '收起角色资料栏' : '展开角色资料栏';
+    inspectorBtn.className = `stdc-header-icon-btn ${inspectorActive ? 'is-active' : ''}`.trim();
+    inspectorBtn.title = inspectorActive ? '收起角色资料栏' : '展开角色资料栏';
     inspectorBtn.setAttribute('aria-label', '切换角色资料栏');
     inspectorBtn.innerHTML = svgIcon('panelRight', 'stdc-ico stdc-ico--sm');
     inspectorBtn.disabled = !active;

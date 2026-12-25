@@ -16,8 +16,9 @@ export function mountViewportGuard({
 
   function syncViewport() {
     if (!root || store.get('enabled') !== 'on') return;
-    const height = vv ? Math.round(vv.height) : win.innerHeight;
-    const keyboardGap = vv
+    const isScaled = Boolean(vv && typeof vv.scale === 'number' && Math.abs(vv.scale - 1) > 0.05);
+    const height = vv && !isScaled ? Math.round(vv.height) : win.innerHeight;
+    const keyboardGap = vv && !isScaled
       ? Math.max(0, Math.round(win.innerHeight - vv.height - vv.offsetTop))
       : 0;
     root.style.setProperty('--stdc-vvh', `${height}px`);

@@ -3,9 +3,9 @@
   "loading_order": 100,
   "requires": [],
   "optional": [],
-  "js": "loader-0.8.4.js",
+  "js": "loader-0.8.5.js",
   "author": "Ayaka-99",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "homePage": "https://github.com/Ayaka-99/sillytavern-discord-ui",
   "auto_update": true
 }

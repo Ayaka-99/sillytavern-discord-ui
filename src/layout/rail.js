@@ -1,7 +1,8 @@
-import { svgIcon } from '../core/icons.js?v=0.8.4';
-import { createAvatarElement } from './shell.js?v=0.8.4';
+import { svgIcon } from '../core/icons.js?v=0.8.5';
+import { createAvatarElement } from './shell.js?v=0.8.5';
 
 export const RAIL_WORKSPACES = Object.freeze([
+  { tabId: 'character', title: '角色卡与群聊管理', icon: 'users' },
   { tabId: 'api', title: 'API 连接与模型', icon: 'plug' },
   { tabId: 'presets', title: 'AI 预设与采样', icon: 'sliders' },
   { tabId: 'worldinfo', title: '世界书 (World Info)', icon: 'book' },
