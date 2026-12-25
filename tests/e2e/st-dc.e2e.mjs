@@ -372,7 +372,8 @@ async function run() {
           headerTopHit,
           aiLeftMargin: aiTextBox ? Math.round(aiTextBox.left - chatBox.left) : 999,
           aiRightMargin: aiTextBox ? Math.round(chatBox.right - aiTextBox.right) : 999,
-          regenVisible: Boolean(document.querySelector('#chat .mes .stdc-mes-act-btn.is-primary')?.getBoundingClientRect().height > 0),
+          regenVisible: Boolean(document.querySelector('#chat .mes .stdc-mes-act-btn.is-regen')?.getBoundingClientRect().height > 0),
+          regenText: document.querySelector('#chat .mes .stdc-mes-act-btn.is-regen')?.textContent?.trim() || '',
           userDeleteVisible: Boolean(userMes?.querySelector('.stdc-mes-act-btn.is-danger')?.getBoundingClientRect().height > 0),
           userRightAligned: Boolean(
             userBlockBox && userAvatarBox &&
@@ -397,7 +398,8 @@ async function run() {
       assert.equal(mChatCheck.headerTopHit, true, '手机端顶部标题栏必须位于最上层且可点击');
       assert.ok(mChatCheck.aiLeftMargin >= 18 && mChatCheck.aiLeftMargin <= 26, `舒适窄版手机端左右留白应为 18-26px，实测 left=${mChatCheck.aiLeftMargin}`);
       assert.ok(mChatCheck.aiRightMargin >= 18 && mChatCheck.aiRightMargin <= 26, `舒适窄版手机端右侧留白应与左侧对称，实测 right=${mChatCheck.aiRightMargin}`);
-      assert.equal(mChatCheck.regenVisible, true, '最后一条 AI 回复必须直接可见「重生」按钮');
+      assert.equal(mChatCheck.regenVisible, true, '最后一条 AI 回复必须直接可见重生成圆圈图标按钮');
+      assert.equal(mChatCheck.regenText, '', '重生成按钮仅显示纯图标，不加冗余文字标签');
       assert.equal(mChatCheck.userDeleteVisible, true, '用户消息下方必须直接可见删除按钮');
       assert.equal(mChatCheck.userRightAligned, true, '一问一答模式下用户气泡应靠右排布');
       assert.equal(mChatCheck.userNameHidden, true, '用户气泡不应显示用户名称');
@@ -412,16 +414,27 @@ async function run() {
       });
       await mPage.waitForTimeout(80);
       const regenClearance = await mPage.evaluate(() => {
-        const regenBox = document.querySelector('#chat .mes .stdc-mes-act-btn.is-primary').getBoundingClientRect();
+        const regenBox = document.querySelector('#chat .mes .stdc-mes-act-btn.is-regen').getBoundingClientRect();
         const formBox = document.getElementById('form_sheld').getBoundingClientRect();
         return formBox.top - regenBox.bottom;
       });
-      assert.ok(regenClearance >= 16, `最后一条 AI 回复的「重生」按钮必须完整高于底部输入框 (>=16px)，实测=${regenClearance}`);
+      assert.ok(regenClearance >= 16, `最后一条 AI 回复的重生成按钮必须完整高于底部输入框 (>=16px)，实测=${regenClearance}`);
       await snap(mPage, 'mobile-chat-onyx.png');
 
-      // 实测点击 AI 「重生」按钮与用户消息「删除」按钮真实生效
-      await mPage.click('#chat .mes .stdc-mes-act-btn.is-primary');
-      assert.equal(await mPage.evaluate(() => window.__mockRegenCount), 1, '点击「重生」应触发酒馆原生 #option_regenerate');
+      // 点开「⋯」验证弹出干净的 Discord 垂直菜单，且不包含已重复的「编辑 / 复制」
+      await mPage.click('#chat .mes[is_user="false"]:last-of-type .stdc-mes-act-more');
+      await mPage.waitForSelector('.stdc-more-menu .stdc-more-item');
+      const moreLabels = await mPage.evaluate(() =>
+        Array.from(document.querySelectorAll('.stdc-more-menu .stdc-more-item')).map((el) => el.textContent.trim()),
+      );
+      assert.ok(moreLabels.includes('创建分支'), `「⋯」菜单应包含「创建分支」，实测=${moreLabels.join(',')}`);
+      assert.equal(moreLabels.some((t) => t.includes('复制') || t.includes('编辑')), false, `「⋯」菜单不可重复出现编辑或复制，实测=${moreLabels.join(',')}`);
+      await snap(mPage, 'mobile-more-menu-onyx.png');
+      await mPage.keyboard.press('Escape');
+
+      // 实测点击 AI 重生成图标与用户消息「删除」按钮真实生效
+      await mPage.click('#chat .mes .stdc-mes-act-btn.is-regen');
+      assert.equal(await mPage.evaluate(() => window.__mockRegenCount), 1, '点击重生成图标应触发酒馆原生 #option_regenerate');
       const beforeCount = await mPage.locator('#chat .mes').count();
       await mPage.click('#chat .mes[is_user="true"] .stdc-mes-act-btn.is-danger');
       await mPage.waitForFunction((expected) => document.querySelectorAll('#chat .mes').length === expected, beforeCount - 1);

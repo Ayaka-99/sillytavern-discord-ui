@@ -1,4 +1,4 @@
-import { parseEscapeParams, STORAGE_PREFIX } from './state.js?v=0.8.0';
+import { parseEscapeParams, STORAGE_PREFIX } from './state.js?v=0.8.1';
 
 export function detectClaudeWebConflict(win = globalThis.window) {
   const doc = win?.document;

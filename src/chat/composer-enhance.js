@@ -1,4 +1,4 @@
-import { formatChannelLabel } from '../core/time-format.js?v=0.8.0';
+import { formatChannelLabel } from '../core/time-format.js?v=0.8.1';
 
 export function mountComposerEnhance({ doc = globalThis.document, bridge }) {
   const textarea = doc.getElementById('send_textarea');

@@ -1,11 +1,11 @@
-import { svgIcon } from '../core/icons.js?v=0.8.0';
+import { svgIcon } from '../core/icons.js?v=0.8.1';
 import {
   formatChannelLabel,
   formatDateDividerZh,
   formatMessageTimeZh,
   parseStTimestamp,
-} from '../core/time-format.js?v=0.8.0';
-import { createAvatarElement } from '../layout/shell.js?v=0.8.0';
+} from '../core/time-format.js?v=0.8.1';
+import { createAvatarElement } from '../layout/shell.js?v=0.8.1';
 
 const GROUP_WINDOW_MS = 7 * 60_000;
 
@@ -21,12 +21,40 @@ export function mountChatDecorator({
   let jumpBottomBtn = null;
   let scrollListenerBound = null;
   let extraDismissBound = null;
+  let activeMoreMenu = null;
+  let activeMoreAnchor = null;
 
-  function closeAllExtraMenus(exceptMes = null) {
-    const chatEl = doc.getElementById('chat');
-    if (!chatEl) return;
-    for (const openEl of chatEl.querySelectorAll('.mes.stdc-extra-open')) {
-      if (openEl !== exceptMes) openEl.classList.remove('stdc-extra-open');
+  const EXTRA_MENU_MAP = [
+    ['mes_create_branch', 'branch', '创建分支'],
+    ['mes_create_bookmark', 'pin', '创建检查点'],
+    ['mes_bookmark', 'pin', '打开检查点'],
+    ['mes_hide', 'eyeOff', '对 AI 隐藏'],
+    ['mes_unhide', 'eye', '恢复对 AI 可见'],
+    ['mes_swipe_picker', 'layers', '全部候选回复'],
+    ['mes_prompt', 'note', '查看提示词'],
+    ['mes_embed', 'image', '附加图片 / 文件'],
+    ['mes_translate', 'sparkles', '翻译消息'],
+    ['sd_message_gen', 'palette', '生成配图'],
+    ['mes_narrate', 'bell', '语音朗读'],
+  ];
+
+  // 这些原生按钮已在底部操作列中直接呈现，绝不在「⋯」菜单中重复出现
+  const EXTRA_SKIP_CLASSES = [
+    'mes_copy',
+    'mes_edit',
+    'extraMesButtonsHint',
+    'mes_media_gallery',
+    'mes_media_list',
+  ];
+
+  function closeMoreMenu() {
+    if (activeMoreMenu) {
+      activeMoreMenu.remove();
+      activeMoreMenu = null;
+    }
+    if (activeMoreAnchor) {
+      activeMoreAnchor.classList.remove('is-open');
+      activeMoreAnchor = null;
     }
   }
 
@@ -35,11 +63,109 @@ export function mountChatDecorator({
     const onPointerDown = (event) => {
       const target = event.target;
       if (!target || typeof target.closest !== 'function') return;
-      if (target.closest('.stdc-mes-actions') || target.closest('.extraMesButtons')) return;
-      closeAllExtraMenus();
+      if (target.closest('.stdc-more-menu') || target.closest('.stdc-mes-act-more')) return;
+      closeMoreMenu();
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') closeMoreMenu();
     };
     doc.addEventListener('pointerdown', onPointerDown, true);
-    extraDismissBound = () => doc.removeEventListener('pointerdown', onPointerDown, true);
+    doc.addEventListener('keydown', onKeyDown);
+    extraDismissBound = () => {
+      doc.removeEventListener('pointerdown', onPointerDown, true);
+      doc.removeEventListener('keydown', onKeyDown);
+    };
+  }
+
+  function collectMoreActions(mesEl) {
+    const win = doc.defaultView;
+    const buttonsRoot = mesEl.querySelector('.mes_buttons');
+    if (!buttonsRoot) return [];
+
+    const candidates = [
+      ...Array.from(buttonsRoot.querySelectorAll('.extraMesButtons > *')),
+      ...Array.from(buttonsRoot.querySelectorAll(':scope > .mes_bookmark')),
+    ];
+
+    const seen = new Set();
+    const mapped = [];
+    const custom = [];
+
+    for (const el of candidates) {
+      if (!el || seen.has(el)) continue;
+      seen.add(el);
+      if (EXTRA_SKIP_CLASSES.some((cls) => el.classList.contains(cls))) continue;
+      if (el.style?.display === 'none') continue;
+      const cs = win?.getComputedStyle?.(el);
+      if (cs && cs.display === 'none') continue;
+
+      const knownIdx = EXTRA_MENU_MAP.findIndex(([cls]) => el.classList.contains(cls));
+      if (knownIdx >= 0) {
+        const [, icon, label] = EXTRA_MENU_MAP[knownIdx];
+        mapped.push({ order: knownIdx, icon, label, el });
+      } else {
+        const fallbackLabel = (
+          el.getAttribute('title')
+          || el.getAttribute('aria-label')
+          || el.getAttribute('data-tooltip')
+          || el.textContent
+          || ''
+        ).trim().split('\n')[0];
+        if (fallbackLabel) {
+          custom.push({ order: 100, icon: 'puzzle', label: fallbackLabel, el });
+        }
+      }
+    }
+
+    mapped.sort((a, b) => a.order - b.order);
+    return [...mapped, ...custom];
+  }
+
+  function toggleMoreMenu(mesEl, anchorBtn) {
+    if (activeMoreAnchor === anchorBtn && activeMoreMenu) {
+      closeMoreMenu();
+      return;
+    }
+    closeMoreMenu();
+
+    const items = collectMoreActions(mesEl);
+    if (items.length === 0) return;
+
+    const win = doc.defaultView;
+    const host = doc.getElementById('stdc-popover-layer') || doc.body;
+    const menu = doc.createElement('div');
+    menu.className = 'stdc-more-menu';
+    menu.setAttribute('role', 'menu');
+
+    for (const item of items) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stdc-more-item';
+      btn.setAttribute('role', 'menuitem');
+      btn.innerHTML = `${svgIcon(item.icon, 'stdc-ico stdc-ico--xs')}<span></span>`;
+      btn.querySelector('span').textContent = item.label;
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        closeMoreMenu();
+        item.el.click();
+      });
+      menu.appendChild(btn);
+    }
+
+    host.appendChild(menu);
+    activeMoreMenu = menu;
+    activeMoreAnchor = anchorBtn;
+    anchorBtn.classList.add('is-open');
+
+    const anchorRect = anchorBtn.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const vw = win?.innerWidth || 390;
+    const vh = win?.innerHeight || 844;
+    const left = Math.min(Math.max(10, anchorRect.right - menuRect.width), vw - menuRect.width - 10);
+    const aboveTop = anchorRect.top - menuRect.height - 8;
+    const top = aboveTop >= 58 ? aboveTop : Math.min(anchorRect.bottom + 8, vh - menuRect.height - 10);
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(Math.max(10, top))}px`;
   }
 
   function readSwipeState(mesEl, chatArray) {
@@ -101,11 +227,10 @@ export function mountChatDecorator({
     if (!isUser && !isSystem && isLastAi) {
       leftGroup.appendChild(buildActionButton({
         icon: 'refresh',
-        label: '重生',
-        title: '重新生成此条回复',
-        className: 'is-primary',
+        title: '重新生成',
+        className: 'is-regen',
         onClick: () => {
-          closeAllExtraMenus();
+          closeMoreMenu();
           bridge.regenerateLastMessage?.();
         },
       }));
@@ -124,10 +249,10 @@ export function mountChatDecorator({
         });
         const countSpan = doc.createElement('span');
         countSpan.className = 'stdc-swipe-count';
-        countSpan.textContent = swipe ? `${swipe.current}/${swipe.total}` : '换一条';
+        countSpan.textContent = swipe ? `${swipe.current}/${swipe.total}` : '1/1';
         const nextBtn = buildActionButton({
           icon: 'chevronRight',
-          title: '下一条 / 生成新候选回复',
+          title: '下一条 / 生成新候选',
           className: 'is-swipe',
           onClick: () => {
             mesEl.querySelector('.swipe_right')?.click();
@@ -142,7 +267,7 @@ export function mountChatDecorator({
       icon: 'edit',
       title: '编辑消息',
       onClick: () => {
-        closeAllExtraMenus();
+        closeMoreMenu();
         mesEl.querySelector('.mes_edit')?.click();
       },
     }));
@@ -172,7 +297,7 @@ export function mountChatDecorator({
       title: isUser ? '删除我的消息' : '删除此条消息',
       className: 'is-danger',
       onClick: () => {
-        closeAllExtraMenus();
+        closeMoreMenu();
         const mesId = mesEl.getAttribute('mesid');
         void bridge.deleteMessageById?.(mesId, mesEl);
       },
@@ -180,11 +305,10 @@ export function mountChatDecorator({
 
     rightGroup.appendChild(buildActionButton({
       icon: 'dots',
-      title: '更多酒馆操作（分支/检查点/隐藏/翻译）',
-      onClick: () => {
-        const willOpen = !mesEl.classList.contains('stdc-extra-open');
-        closeAllExtraMenus(willOpen ? mesEl : null);
-        mesEl.classList.toggle('stdc-extra-open', willOpen);
+      title: '更多操作',
+      className: 'stdc-mes-act-more',
+      onClick: (btn) => {
+        toggleMoreMenu(mesEl, btn);
       },
     }));
 
@@ -481,6 +605,7 @@ export function mountChatDecorator({
       extraDismissBound();
       extraDismissBound = null;
     }
+    closeMoreMenu();
     if (jumpBottomBtn) {
       jumpBottomBtn.remove();
       jumpBottomBtn = null;

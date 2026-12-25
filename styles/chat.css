@@ -557,52 +557,52 @@ html[data-stdc-enabled="on"] #chat .mes details.mes_reasoning_details .mes_reaso
   line-height: 1.5 !important;
 }
 
-/* 原生悬浮工具条：默认退居后台，点击我们底部的「⋯ 更多」时清晰展开完整酒馆拓展操作（翻译/画图/分支/检查点/隐藏） */
+/* 原生 .mes_buttons 留在 DOM 中承接事件委托，视觉完全由底部 .stdc-mes-actions 与 Discord 风格「⋯」菜单接管 */
 html[data-stdc-enabled="on"] #chat .mes .mes_buttons {
-  position: absolute !important;
-  bottom: 42px !important;
-  top: auto !important;
-  right: var(--stdc-chat-pad-x) !important;
-  background: var(--stdc-bg-elevated) !important;
-  border: 1px solid var(--stdc-border-strong) !important;
-  border-radius: 14px !important;
-  padding: 5px 7px !important;
-  box-shadow: var(--stdc-shadow-pop) !important;
-  display: none !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 2px !important;
-  max-width: calc(100% - 32px) !important;
-  z-index: 20 !important;
-}
-
-html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open .mes_buttons {
-  display: flex !important;
-  opacity: 1 !important;
-  pointer-events: auto !important;
-}
-html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open .mes_buttons .extraMesButtonsHint {
   display: none !important;
 }
-html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open .mes_buttons .extraMesButtons {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 2px !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
 
-html[data-stdc-enabled="on"] #chat .mes .mes_button {
-  color: var(--stdc-text-secondary) !important;
-  padding: 6px 8px !important;
-  border-radius: 8px !important;
-  opacity: 0.95 !important;
-  font-size: 14px !important;
+/* 「⋯」展开的 Discord 风格垂直操作菜单（去重、仅展示可用项） */
+.stdc-more-menu {
+  position: fixed;
+  min-width: 172px;
+  max-width: min(230px, calc(100vw - 20px));
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--stdc-bg-elevated);
+  border: 1px solid var(--stdc-border-strong);
+  box-shadow: var(--stdc-shadow-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: auto;
+  z-index: var(--stdc-z-popover);
 }
-html[data-stdc-enabled="on"] #chat .mes .mes_button:hover {
-  background: var(--stdc-bg-hover) !important;
-  color: var(--stdc-text-primary) !important;
+.stdc-more-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stdc-text-primary);
+  font: 500 13px/1.3 var(--stdc-font-sans);
+  padding: 8px 10px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
+}
+.stdc-more-item:hover {
+  background: var(--stdc-bg-hover);
+}
+.stdc-more-item .stdc-ico {
+  color: var(--stdc-text-secondary);
+  flex-shrink: 0;
+}
+.stdc-mes-act-btn.is-open {
+  background: var(--stdc-bg-btn);
+  color: var(--stdc-text-primary);
 }
 
 /* 编辑模式工具栏（确认 / 复制 / 推理 / 删除 / 上下移 / 取消）清晰贴顶显示 */
@@ -685,12 +685,13 @@ html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="
   background: var(--stdc-bg-btn);
   color: var(--stdc-text-primary);
 }
-.stdc-mes-act-btn.is-primary {
+.stdc-mes-act-btn.is-regen {
   background: var(--stdc-bg-btn);
   color: var(--stdc-text-primary);
-  padding: 0 11px;
+  width: 28px;
+  padding: 0;
 }
-.stdc-mes-act-btn.is-primary:hover {
+.stdc-mes-act-btn.is-regen:hover {
   background: var(--stdc-brand);
   color: #ffffff;
 }
