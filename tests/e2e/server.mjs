@@ -134,6 +134,16 @@ export async function startFixtureServer() {
       return;
     }
 
+    if (p === '/script.js') {
+      res.writeHead(200, { 'Content-Type': MIME_TYPES['.js'] });
+      res.end(`
+        export async function deleteMessage(id) {
+          window.__stMockControl?.deleteMessage(id);
+        }
+      `);
+      return;
+    }
+
     if (p === '/scripts/group-chats.js') {
       res.writeHead(200, { 'Content-Type': MIME_TYPES['.js'] });
       res.end(`

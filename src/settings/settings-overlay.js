@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.7.0';
-import { mountWorldDashboard } from './world-view.js?v=0.7.0';
+import { svgIcon } from '../core/icons.js?v=0.8.0';
+import { mountWorldDashboard } from './world-view.js?v=0.8.0';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -85,6 +85,8 @@ export function mountSettingsOverlay({
     const curTheme = store.get('theme');
     const curLayout = store.get('layout');
     const curChatStyle = store.get('chatStyle') || 'bubble';
+    const curChatWidth = store.get('chatWidth') || 'cozy';
+    const curChatFont = store.get('chatFont') || 'sans';
     const curTextTone = store.get('textTone') || 'soft';
     const curQuoteColor = store.get('quoteColor') || 'gold';
     const fontScale = store.get('fontScale');
@@ -137,8 +139,8 @@ export function mountSettingsOverlay({
     layoutRow.className = 'stdc-seg-group';
     const layouts = [
       ['auto', '自动响应'],
-      ['pc', '锁定桌机三栏'],
-      ['mobile', '锁定手机双窗格'],
+      ['pc', '锁定桌机'],
+      ['mobile', '锁定手机'],
     ];
     for (const [id, label] of layouts) {
       const btn = doc.createElement('button');
@@ -156,13 +158,13 @@ export function mountSettingsOverlay({
     // 3. 阅读排版滑块与对话排布模式
     const typoBlock = doc.createElement('section');
     typoBlock.className = 'stdc-settings-block';
-    typoBlock.innerHTML = '<h4>对话排版与显示</h4><p class="stdc-settings-desc">AI 正文与状态卡均采用无遮挡满版输出；可按阅读习惯切换一问一答气泡或全左流。</p>';
+    typoBlock.innerHTML = '<h4>对话排版与字体</h4><p class="stdc-settings-desc">自由切换气泡方向、左右留白栏宽、多款中文字体与台词配色，让长剧情阅读更舒展。</p>';
 
     const chatStyleRow = doc.createElement('div');
     chatStyleRow.className = 'stdc-seg-group';
     const chatStyles = [
-      ['bubble', '一问一答（我右他左·满版）'],
-      ['cozy', '经典 Discord（全左·满版）'],
+      ['bubble', '一问一答（我右他左）'],
+      ['cozy', '经典全左'],
     ];
     for (const [id, label] of chatStyles) {
       const btn = doc.createElement('button');
@@ -176,6 +178,61 @@ export function mountSettingsOverlay({
       chatStyleRow.appendChild(btn);
     }
 
+    const widthLabel = doc.createElement('div');
+    widthLabel.className = 'stdc-settings-subhead';
+    widthLabel.textContent = '正文阅读栏宽（控制左右留白与信息密度）';
+
+    const widthRow = doc.createElement('div');
+    widthRow.className = 'stdc-seg-group';
+    const widthModes = [
+      ['cozy', '舒适窄版'],
+      ['standard', '标准'],
+      ['wide', '宽幅满版'],
+    ];
+    for (const [id, label] of widthModes) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `stdc-seg-btn ${curChatWidth === id ? 'is-selected' : ''}`.trim();
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        store.set({ chatWidth: id });
+        render();
+      });
+      widthRow.appendChild(btn);
+    }
+
+    const fontLabel = doc.createElement('div');
+    fontLabel.className = 'stdc-settings-subhead';
+    fontLabel.textContent = '聊天正文字体（附实时字形预览）';
+
+    const fontGrid = doc.createElement('div');
+    fontGrid.className = 'stdc-font-grid';
+    const fontPresets = [
+      ['sans', '系统现代黑体', '清晰利落 · 默认首选'],
+      ['serif', '思源文学宋体', '长篇小说 · 报刊典雅'],
+      ['wenkai', '霞鹜文楷', '国风温润 · 仙侠人气'],
+      ['kai', '古典楷体', '笔锋舒展 · 手书质感'],
+      ['fangsong', '纸书仿宋', '古籍排印 · 清瘦雅致'],
+      ['rounded', '柔和圆体', '轻松日常 · 现代可爱'],
+      ['mono', '终端等宽', '科幻机能 · 极客叙事'],
+    ];
+    for (const [id, label, desc] of fontPresets) {
+      const card = doc.createElement('button');
+      card.type = 'button';
+      card.className = `stdc-font-card ${curChatFont === id ? 'is-selected' : ''}`.trim();
+      card.dataset.fontPreset = id;
+      card.innerHTML = `
+        <span class="stdc-font-card-name">${label}</span>
+        <span class="stdc-font-card-sample">“风起青萍之末，剑意凛然。”</span>
+        <span class="stdc-font-card-desc">${desc}</span>
+      `;
+      card.addEventListener('click', () => {
+        store.set({ chatFont: id });
+        render();
+      });
+      fontGrid.appendChild(card);
+    }
+
     const toneLabel = doc.createElement('div');
     toneLabel.className = 'stdc-settings-subhead';
     toneLabel.textContent = '聊天正文亮度（缓解 OLED 刺眼感）';
@@ -183,7 +240,7 @@ export function mountSettingsOverlay({
     const toneRow = doc.createElement('div');
     toneRow.className = 'stdc-seg-group';
     const toneModes = [
-      ['soft', '柔和护眼（推荐）'],
+      ['soft', '柔和护眼'],
       ['standard', '标准'],
       ['bright', '高亮'],
     ];
@@ -272,7 +329,7 @@ export function mountSettingsOverlay({
       onChange: (checked) => store.set({ showTimestamps: checked }),
     });
 
-    typoBlock.append(chatStyleRow, toneLabel, toneRow, quoteLabel, quoteRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
+    typoBlock.append(chatStyleRow, widthLabel, widthRow, fontLabel, fontGrid, toneLabel, toneRow, quoteLabel, quoteRow, scaleRow, lhRow, groupToggle, badgeToggle, tsToggle);
 
     // 4. 安全与退回原生界面
     const safeBlock = doc.createElement('section');

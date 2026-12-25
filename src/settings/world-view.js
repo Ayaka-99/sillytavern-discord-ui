@@ -1,5 +1,5 @@
 // ST-DC 世界书独立前端看板：紧凑总览 + 批量管理（批量启用/停用全局、批量删除）+ 单击编辑。
-import { svgIcon } from '../core/icons.js?v=0.7.0';
+import { svgIcon } from '../core/icons.js?v=0.8.0';
 
 export function mountWorldDashboard({ stage, doc, win, bridge }) {
   const dash = doc.createElement('div');
@@ -52,9 +52,14 @@ export function mountWorldDashboard({ stage, doc, win, bridge }) {
     sel.value = String(value);
     fireNativeChange(sel);
     render();
+    // 仅在设置页内部滚动容器内平滑滚到编辑器工具栏，绝不调用 scrollIntoView 以防移动浏览器滚动根视口
+    const stageScroll = stage.closest('.stdc-settings-stage');
     const popupEl = doc.getElementById('world_popup') || doc.getElementById('WorldInfo');
-    if (popupEl && typeof popupEl.scrollIntoView === 'function') {
-      popupEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (stageScroll && popupEl) {
+      const stageRect = stageScroll.getBoundingClientRect();
+      const targetRect = popupEl.getBoundingClientRect();
+      const nextTop = Math.max(0, stageScroll.scrollTop + (targetRect.top - stageRect.top) - 8);
+      stageScroll.scrollTo({ top: nextTop, behavior: 'smooth' });
     }
   }
 

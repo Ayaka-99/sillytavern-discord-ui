@@ -3,10 +3,13 @@
 
 html[data-stdc-enabled="on"] {
   --stdc-font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --stdc-font-chat: var(--stdc-font-sans);
   --stdc-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --stdc-font-scale: 1;
-  --stdc-line-height: 1.48;
+  --stdc-line-height: 1.62;
+  --stdc-chat-max-w: 720px;
+  --stdc-chat-pad-x: 26px;
   --stdc-vvh: 100dvh;
   --stdc-kbd-offset: 0px;
 
@@ -170,6 +173,36 @@ html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="mint"]   
 html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="rose"]    { --stdc-quote-text: #b42d5e; }
 html[data-stdc-enabled="on"][data-stdc-theme="light"][data-stdc-quote="inherit"] { --stdc-quote-text: var(--stdc-chat-text); }
 
+/* 聊天正文字体家族（7 套中文字体方案，默认系统现代黑体，支持按需加载网文宋体/霞鹜文楷/圆体） */
+html[data-stdc-enabled="on"][data-stdc-chat-font="serif"] {
+  --stdc-font-chat: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-font="wenkai"] {
+  --stdc-font-chat: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-font="kai"] {
+  --stdc-font-chat: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "DFKai-SB", "LXGW WenKai Screen", serif;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-font="fangsong"] {
+  --stdc-font-chat: "FangSong", "STFangsong", "仿宋", "Noto Serif SC", Georgia, serif;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-font="rounded"] {
+  --stdc-font-chat: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "YouYuan", "PingFang SC", ui-rounded, sans-serif;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-font="mono"] {
+  --stdc-font-chat: "JetBrains Mono", "Fira Code", "Noto Sans Mono CJK SC", ui-monospace, monospace;
+}
+
+/* 正文阅读栏宽挡位（默认 cozy 舒适窄版，避免信息过密贴边） */
+html[data-stdc-enabled="on"][data-stdc-chat-width="standard"] {
+  --stdc-chat-max-w: 860px;
+  --stdc-chat-pad-x: 20px;
+}
+html[data-stdc-enabled="on"][data-stdc-chat-width="wide"] {
+  --stdc-chat-max-w: 100%;
+  --stdc-chat-pad-x: 16px;
+}
+
 /* 统一覆写酒馆原生 --SmartTheme* 变量，彻底隔绝旧主题配色渗入正文、引号与原生控件 */
 html[data-stdc-enabled="on"],
 html[data-stdc-enabled="on"] body {
@@ -190,6 +223,13 @@ html[data-stdc-enabled="on"][data-stdc-layout="mobile"] {
   --stdc-rail-width: 64px;
   --stdc-header-height: 54px;
   --stdc-dock-height: 60px;
+  --stdc-chat-pad-x: 20px;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-chat-width="standard"] {
+  --stdc-chat-pad-x: 15px;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-chat-width="wide"] {
+  --stdc-chat-pad-x: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

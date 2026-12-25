@@ -1,17 +1,17 @@
-import { createStore } from './core/state.js?v=0.7.0';
-import { createDomMover } from './core/dom-mover.js?v=0.7.0';
-import { createStBridge } from './core/st-bridge.js?v=0.7.0';
-import { svgIcon } from './core/icons.js?v=0.7.0';
-import { createShell } from './layout/shell.js?v=0.7.0';
-import { mountGuildRail } from './layout/rail.js?v=0.7.0';
-import { mountChannelList } from './layout/channel-list.js?v=0.7.0';
-import { mountUserDock } from './layout/user-dock.js?v=0.7.0';
-import { mountChatHeader } from './layout/chat-header.js?v=0.7.0';
-import { mountInspector } from './layout/inspector.js?v=0.7.0';
-import { mountChatDecorator } from './chat/chat-decorator.js?v=0.7.0';
-import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.7.0';
-import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.7.0';
-import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.7.0';
+import { createStore } from './core/state.js?v=0.8.0';
+import { createDomMover } from './core/dom-mover.js?v=0.8.0';
+import { createStBridge } from './core/st-bridge.js?v=0.8.0';
+import { svgIcon } from './core/icons.js?v=0.8.0';
+import { createShell } from './layout/shell.js?v=0.8.0';
+import { mountGuildRail } from './layout/rail.js?v=0.8.0';
+import { mountChannelList } from './layout/channel-list.js?v=0.8.0';
+import { mountUserDock } from './layout/user-dock.js?v=0.8.0';
+import { mountChatHeader } from './layout/chat-header.js?v=0.8.0';
+import { mountInspector } from './layout/inspector.js?v=0.8.0';
+import { mountChatDecorator } from './chat/chat-decorator.js?v=0.8.0';
+import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.8.0';
+import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.8.0';
+import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.8.0';
 
 const STYLE_FILES = [
   '../styles/tokens.css',
@@ -39,7 +39,7 @@ function injectStyles(doc, version) {
   return links;
 }
 
-export async function startStDiscord({ version = '0.7.0', safety, win = globalThis.window } = {}) {
+export async function startStDiscord({ version = '0.8.0', safety, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc?.body) {
     await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
@@ -312,8 +312,38 @@ export async function startStDiscord({ version = '0.7.0', safety, win = globalTh
     composerEnhance.sync();
   }
 
+  // 按需懒加载中文字体 CSS（默认黑体零外部请求；仅选中霞鹜文楷/思源宋体/圆体时注入，离线静默降级至系统字体）
+  const WEBFONT_URLS = {
+    wenkai: 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css',
+    serif: 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap',
+    rounded: 'https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;600;700&display=swap',
+  };
+  const loadedWebfonts = new Map();
+
+  function ensureChatWebfont(fontKey) {
+    const href = WEBFONT_URLS[fontKey];
+    if (!href || loadedWebfonts.has(fontKey)) return;
+    const id = `stdc-webfont-${fontKey}`;
+    const existing = doc.getElementById(id);
+    if (existing) {
+      loadedWebfonts.set(fontKey, existing);
+      return;
+    }
+    const link = doc.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.crossOrigin = 'anonymous';
+    doc.head.appendChild(link);
+    loadedWebfonts.set(fontKey, link);
+  }
+  ensureChatWebfont(store.get('chatFont'));
+
   const unsubStore = store.subscribe((_state, changedKeys) => {
     store.applyHtmlAttrs(doc.documentElement);
+    if (changedKeys.includes('chatFont')) {
+      ensureChatWebfont(store.get('chatFont'));
+    }
     if (changedKeys.includes('resolvedLayout') || changedKeys.includes('resolvedTheme')) {
       syncAllViews();
       if (store.get('settingsOpen')) settingsOverlay.render();
@@ -369,6 +399,8 @@ export async function startStDiscord({ version = '0.7.0', safety, win = globalTh
       store.clearHtmlAttrs(doc.documentElement);
       store.destroy();
       for (const link of styleLinks) link.remove();
+      for (const wfLink of loadedWebfonts.values()) wfLink.remove();
+      loadedWebfonts.clear();
     },
   };
 }

@@ -5,6 +5,7 @@ export const ICONS = Object.freeze({
   userPlus: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5M18.5 8v6M15.5 11h6"/>',
   hash: '<path d="M9.5 4 7.5 20M16.5 4l-2 16M4 9h16M3 15h16"/>',
   at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a2.5 2.5 0 0 0 5 0v-1a9 9 0 1 0-3.6 7.2"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
   chevronRight: '<path d="m9 6 6 6-6 6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',

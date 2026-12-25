@@ -60,23 +60,30 @@ test('createStore persists preferences, clamps numeric ranges, and updates deriv
   assert.equal(store.get('resolvedLayout'), 'mobile');
   assert.equal(store.get('resolvedTheme'), 'onyx');
   assert.equal(store.get('fontScale'), 1);
-  assert.equal(store.get('lineHeight'), 1.48);
+  assert.equal(store.get('lineHeight'), 1.62);
+  assert.equal(store.get('chatWidth'), 'cozy');
+  assert.equal(store.get('chatFont'), 'sans');
 
   let updates = 0;
   store.subscribe(() => { updates++; });
 
-  store.set({ theme: 'light', fontScale: 99, lineHeight: 0.1, layout: 'pc' });
+  store.set({ theme: 'light', fontScale: 99, lineHeight: 0.1, layout: 'pc', chatWidth: 'wide', chatFont: 'wenkai' });
   assert.equal(updates, 1);
   assert.equal(store.get('fontScale'), 1.4);
   assert.equal(store.get('lineHeight'), 1.2);
   assert.equal(store.get('resolvedLayout'), 'pc');
   assert.equal(store.get('resolvedTheme'), 'light');
+  assert.equal(store.get('chatWidth'), 'wide');
+  assert.equal(store.get('chatFont'), 'wenkai');
   assert.equal(storage.getItem('st-dc:theme'), 'light');
+  assert.equal(storage.getItem('st-dc:chatFont'), 'wenkai');
 
   store.applyHtmlAttrs(fakeRoot);
   assert.equal(fakeRoot.dataset.stdcEnabled, 'on');
   assert.equal(fakeRoot.dataset.stdcTheme, 'light');
   assert.equal(fakeRoot.dataset.stdcLayout, 'pc');
+  assert.equal(fakeRoot.dataset.stdcChatWidth, 'wide');
+  assert.equal(fakeRoot.dataset.stdcChatFont, 'wenkai');
   assert.equal(fakeRoot.style.vars.get('--stdc-font-scale'), '1.4');
 
   store.set({ enabled: 'off' });

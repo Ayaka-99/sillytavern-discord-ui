@@ -249,19 +249,19 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
-  border-radius: var(--stdc-radius-pill);
+  border-radius: 16px;
   background: var(--stdc-bg-well);
 }
 .stdc-seg-btn {
   appearance: none;
   flex: 1;
-  min-width: 100px;
-  padding: 9px 14px;
-  border-radius: var(--stdc-radius-pill);
+  min-width: 82px;
+  padding: 8px 10px;
+  border-radius: 12px;
   border: none;
   background: transparent;
   color: var(--stdc-text-secondary);
-  font: 600 13px/1 var(--stdc-font-sans);
+  font: 600 13px/1.35 var(--stdc-font-sans);
   cursor: pointer;
   transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
 }
@@ -307,6 +307,68 @@
   border-radius: 50%;
   flex-shrink: 0;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+/* 字体选择预览卡片网格 */
+.stdc-font-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 8px;
+}
+.stdc-font-card {
+  appearance: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: var(--stdc-bg-well);
+  color: var(--stdc-text-primary);
+  cursor: pointer;
+  transition: border-color var(--stdc-dur-fast), background-color var(--stdc-dur-fast);
+}
+.stdc-font-card:hover { background: var(--stdc-bg-hover); }
+.stdc-font-card.is-selected {
+  background: var(--stdc-brand-soft);
+  border-color: var(--stdc-brand);
+}
+.stdc-font-card-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--stdc-text-primary);
+}
+.stdc-font-card-sample {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--stdc-chat-text);
+}
+.stdc-font-card-desc {
+  font-size: 11px;
+  color: var(--stdc-text-muted);
+}
+.stdc-font-card[data-font-preset="sans"] .stdc-font-card-sample {
+  font-family: var(--stdc-font-sans);
+}
+.stdc-font-card[data-font-preset="serif"] .stdc-font-card-sample {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+}
+.stdc-font-card[data-font-preset="wenkai"] .stdc-font-card-sample {
+  font-family: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+}
+.stdc-font-card[data-font-preset="kai"] .stdc-font-card-sample {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "DFKai-SB", serif;
+}
+.stdc-font-card[data-font-preset="fangsong"] .stdc-font-card-sample {
+  font-family: "FangSong", "STFangsong", "仿宋", "Noto Serif SC", serif;
+}
+.stdc-font-card[data-font-preset="rounded"] .stdc-font-card-sample {
+  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "YouYuan", "PingFang SC", ui-rounded, sans-serif;
+}
+.stdc-font-card[data-font-preset="mono"] .stdc-font-card-sample {
+  font-family: var(--stdc-font-mono);
+  font-size: 12.5px;
 }
 
 .stdc-setting-range {
@@ -1249,6 +1311,70 @@ html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer #world_popup .menu_bu
 html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .flex-container {
   flex-wrap: wrap !important;
   gap: 6px !important;
+}
+/* 世界书条目卡片内联控件：修复四位数（如 1000）被内边距裁切与条目标题过窄折字 */
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry .WIEntryTitleAndStatus {
+  flex: 1 1 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry textarea[name="comment"] {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 40px !important;
+  padding: 7px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  resize: none !important;
+  field-sizing: content;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry select[name="entryStateSelector"] {
+  width: auto !important;
+  min-width: 58px !important;
+  min-height: 38px !important;
+  padding: 4px 24px 4px 8px !important;
+  flex-shrink: 0 !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry .WIEnteryHeaderControls {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin-top: 4px !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry .WIEnteryHeaderControls > [name="PositionBlock"] {
+  grid-column: 1 / -1 !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry .WIEnteryHeaderControls > .world_entry_form_control {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry .WIEnteryHeaderControls label {
+  font-size: 11.5px !important;
+  color: var(--stdc-text-muted) !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry select[name="position"] {
+  width: 100% !important;
+  min-height: 36px !important;
+  padding: 5px 28px 5px 10px !important;
+  font-size: 13px !important;
+}
+html[data-stdc-enabled="on"] #WorldInfo.stdc-hosted-drawer .world_entry input[type="number"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 36px !important;
+  min-width: 0 !important;
+  padding: 5px 4px !important;
+  text-align: center !important;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums !important;
 }
 
 /* 世界书独立前端总览看板 (.stdc-wi-dash) — 紧凑卡片 + 批量管理栏 */

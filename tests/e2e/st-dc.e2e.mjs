@@ -106,9 +106,13 @@ async function run() {
       const typo = await page.evaluate(() => ({
         scale: document.documentElement.style.getPropertyValue('--stdc-font-scale'),
         lh: document.documentElement.style.getPropertyValue('--stdc-line-height'),
+        chatWidth: document.documentElement.dataset.stdcChatWidth,
+        mesWidth: document.querySelector('#chat .mes')?.getBoundingClientRect().width || 9999,
       }));
       assert.equal(typo.scale, '1', '首次安装默认字号缩放应为 100%');
-      assert.equal(typo.lh, '1.48', '首次安装默认行高应为 1.48');
+      assert.equal(typo.lh, '1.62', '首次安装默认行高应为 1.62');
+      assert.equal(typo.chatWidth, 'cozy', '默认应启用舒适窄版阅读栏宽');
+      assert.ok(typo.mesWidth <= 720, `桌机舒适窄版栏宽应 <=720px，实测=${typo.mesWidth}`);
       assert.equal(Math.round(attrs.railBox.width), 72);
       assert.equal(Math.round(attrs.sideBox.width), 248);
       assert.equal(Math.round(attrs.sheldBox.x), 320);
@@ -271,6 +275,9 @@ async function run() {
       isMobile: true,
     });
     const mPage = await mobileCtx.newPage();
+    await mPage.route(/^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com)\//, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/css', body: '/* offline test stub */' }),
+    );
     const mErrors = [];
     mPage.on('pageerror', (e) => mErrors.push(`pageerror: ${e.message}`));
     mPage.on('console', (msg) => {
@@ -363,8 +370,10 @@ async function run() {
           stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
           formHeight: document.getElementById('send_form').getBoundingClientRect().height,
           headerTopHit,
-          aiTextFullWidth: Boolean(aiTextBox && aiTextBox.width >= chatBox.width - 40),
           aiLeftMargin: aiTextBox ? Math.round(aiTextBox.left - chatBox.left) : 999,
+          aiRightMargin: aiTextBox ? Math.round(chatBox.right - aiTextBox.right) : 999,
+          regenVisible: Boolean(document.querySelector('#chat .mes .stdc-mes-act-btn.is-primary')?.getBoundingClientRect().height > 0),
+          userDeleteVisible: Boolean(userMes?.querySelector('.stdc-mes-act-btn.is-danger')?.getBoundingClientRect().height > 0),
           userRightAligned: Boolean(
             userBlockBox && userAvatarBox &&
             userAvatarBox.left > userBlockBox.left &&
@@ -386,15 +395,37 @@ async function run() {
       assert.equal(mChatCheck.stopDisplay, 'none', '手机端空闲态不可露出红色停止按钮');
       assert.ok(mChatCheck.formHeight <= 56, `手机端输入栏必须单行紧致 (<=56px)，实测=${mChatCheck.formHeight}`);
       assert.equal(mChatCheck.headerTopHit, true, '手机端顶部标题栏必须位于最上层且可点击');
-      assert.equal(mChatCheck.aiTextFullWidth, true, `AI 正文必须满版输出，不可被左侧头像占掉宽死区 (leftMargin=${mChatCheck.aiLeftMargin})`);
-      assert.ok(mChatCheck.aiLeftMargin <= 20, `AI 正文左侧留白应 <=20px，实测=${mChatCheck.aiLeftMargin}`);
+      assert.ok(mChatCheck.aiLeftMargin >= 18 && mChatCheck.aiLeftMargin <= 26, `舒适窄版手机端左右留白应为 18-26px，实测 left=${mChatCheck.aiLeftMargin}`);
+      assert.ok(mChatCheck.aiRightMargin >= 18 && mChatCheck.aiRightMargin <= 26, `舒适窄版手机端右侧留白应与左侧对称，实测 right=${mChatCheck.aiRightMargin}`);
+      assert.equal(mChatCheck.regenVisible, true, '最后一条 AI 回复必须直接可见「重生」按钮');
+      assert.equal(mChatCheck.userDeleteVisible, true, '用户消息下方必须直接可见删除按钮');
       assert.equal(mChatCheck.userRightAligned, true, '一问一答模式下用户气泡应靠右排布');
       assert.equal(mChatCheck.userNameHidden, true, '用户气泡不应显示用户名称');
       assert.equal(mChatCheck.quoteDistinct, true, '角色台词应渲染独立高亮颜色');
       assert.equal(mChatCheck.softProseColor, 'rgb(207, 212, 220)', `Onyx 默认正文应采用护眼柔和灰白，实测=${mChatCheck.softProseColor}`);
       assert.equal(mChatCheck.toastDiscordStyled, true, '弹出消息通知 (toastr) 必须切换为 Discord 卡片样式');
       assert.equal(mChatCheck.toastFitsViewport, true, '手机端弹出通知必须完整落在顶栏下方与视口边界内，绝不可右侧溢出');
+      // 滚动到底部，确认最后一条 AI 回复的「重生 / ‹ 1/3 › / 编辑 / 删除」完整露在输入框上方不被遮挡
+      await mPage.evaluate(() => {
+        const chatEl = document.getElementById('chat');
+        chatEl.scrollTop = chatEl.scrollHeight;
+      });
+      await mPage.waitForTimeout(80);
+      const regenClearance = await mPage.evaluate(() => {
+        const regenBox = document.querySelector('#chat .mes .stdc-mes-act-btn.is-primary').getBoundingClientRect();
+        const formBox = document.getElementById('form_sheld').getBoundingClientRect();
+        return formBox.top - regenBox.bottom;
+      });
+      assert.ok(regenClearance >= 16, `最后一条 AI 回复的「重生」按钮必须完整高于底部输入框 (>=16px)，实测=${regenClearance}`);
       await snap(mPage, 'mobile-chat-onyx.png');
+
+      // 实测点击 AI 「重生」按钮与用户消息「删除」按钮真实生效
+      await mPage.click('#chat .mes .stdc-mes-act-btn.is-primary');
+      assert.equal(await mPage.evaluate(() => window.__mockRegenCount), 1, '点击「重生」应触发酒馆原生 #option_regenerate');
+      const beforeCount = await mPage.locator('#chat .mes').count();
+      await mPage.click('#chat .mes[is_user="true"] .stdc-mes-act-btn.is-danger');
+      await mPage.waitForFunction((expected) => document.querySelectorAll('#chat .mes').length === expected, beforeCount - 1);
+
       await mPage.evaluate(() => {
         const t = document.querySelector('#toast-container > .toast');
         if (t) t.hidden = true;
@@ -437,6 +468,25 @@ async function run() {
       assert.equal(mWiCheck.popupAboveGlobal, true, '世界书编辑设置栏必须紧贴条目最上方，位于全局激活设置之前');
       assert.ok(mWiCheck.compactBtnHeight <= 32, `世界书工具栏小图标应压缩至 <=32px，实测=${mWiCheck.compactBtnHeight}`);
 
+      // 点击一本世界书并验证角色简介抽屉 (#stdc-inspector) 绝对不会从底部探出或导致根页面滚动
+      await mPage.click('.stdc-wi-book-btn:has-text("星港编年史")');
+      await mPage.waitForTimeout(180);
+      const wiSelectSafe = await mPage.evaluate(() => {
+        const insp = document.getElementById('stdc-inspector');
+        const inspRect = insp.getBoundingClientRect();
+        const orderInput = document.querySelector('#WorldInfo .world_entry input[name="order"]');
+        return {
+          scrollY: window.scrollY,
+          inspDisplay: getComputedStyle(insp).display,
+          inspHeight: inspRect.height,
+          orderPadLeft: orderInput ? parseFloat(getComputedStyle(orderInput).paddingLeft) : 99,
+        };
+      });
+      assert.equal(wiSelectSafe.scrollY, 0, '点击世界书绝不可滚动根窗口');
+      assert.equal(wiSelectSafe.inspDisplay, 'none', '设置页开启时 #stdc-inspector 必须完全隐藏 (display: none)');
+      assert.equal(wiSelectSafe.inspHeight, 0, '点击世界书后 #stdc-inspector 绝不可从底部探出');
+      assert.ok(wiSelectSafe.orderPadLeft <= 6, `世界书四位数字框内边距应紧凑防截断，实测=${wiSelectSafe.orderPadLeft}`);
+
       // 校验世界书批量管理：勾选 1 本 -> 批量删除（二次确认） -> 列表实时移除
       await mPage.click('.stdc-wi-head-actions button:has-text("批量管理")');
       await mPage.click('[data-wi-book="旧书店人物志"]');
@@ -444,6 +494,29 @@ async function run() {
       await mPage.click('.stdc-wi-batch-btn.is-confirm');
       await mPage.waitForFunction(() => document.querySelectorAll('.stdc-wi-book-btn').length === 2);
       await snap(mPage, 'mobile-worldinfo-onyx.png');
+
+      // 校验外观与布局页：新增 7 款中文字体卡片 + 舒适窄版栏宽切换
+      await mPage.click('[aria-label="返回设置分类"]');
+      await mPage.click('[data-settings-tab="appearance"]');
+      await mPage.waitForSelector('.stdc-font-card[data-font-preset="wenkai"]');
+      await mPage.click('.stdc-font-card[data-font-preset="wenkai"]');
+      const fontCheck = await mPage.evaluate(() => ({
+        fontAttr: document.documentElement.dataset.stdcChatFont,
+        fontCount: document.querySelectorAll('.stdc-font-card').length,
+        webfontInjected: Boolean(document.getElementById('stdc-webfont-wenkai')),
+      }));
+      assert.equal(fontCheck.fontAttr, 'wenkai');
+      assert.equal(fontCheck.fontCount, 7, '应提供 7 款中文字体预设');
+      assert.equal(fontCheck.webfontInjected, true, '选中霞鹜文楷应按需注入 webfont 样式表');
+      await mPage.evaluate(() => {
+        const stageScroll = document.querySelector('.stdc-settings-stage');
+        const fontEl = document.querySelector('.stdc-font-grid');
+        if (stageScroll && fontEl) {
+          stageScroll.scrollTop = Math.max(0, fontEl.offsetTop - 96);
+        }
+      });
+      await mPage.waitForTimeout(100);
+      await snap(mPage, 'mobile-appearance-fonts-onyx.png');
 
       // 校验预设管理页：紧凑纯图标按钮 + 点击提示词条目弹出 #completion_prompt_manager_popup 且位于设置层之上
       await mPage.click('[aria-label="返回设置分类"]');

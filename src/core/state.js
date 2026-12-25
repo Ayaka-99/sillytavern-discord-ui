@@ -6,6 +6,8 @@ export const ALLOWED_VALUES = Object.freeze({
   theme: ['auto', 'dark', 'onyx', 'light'],
   layout: ['auto', 'pc', 'mobile'],
   chatStyle: ['bubble', 'cozy'],
+  chatWidth: ['cozy', 'standard', 'wide'],
+  chatFont: ['sans', 'serif', 'wenkai', 'kai', 'fangsong', 'rounded', 'mono'],
   textTone: ['soft', 'standard', 'bright'],
   quoteColor: ['gold', 'blurple', 'mint', 'rose', 'inherit'],
   dmTab: ['recent', 'all', 'fav'],
@@ -17,10 +19,12 @@ export const DEFAULT_PREFS = Object.freeze({
   theme: 'auto',
   layout: 'auto',
   chatStyle: 'bubble',
+  chatWidth: 'cozy',
+  chatFont: 'sans',
   textTone: 'soft',
   quoteColor: 'gold',
   fontScale: 1,
-  lineHeight: 1.48,
+  lineHeight: 1.62,
   compactGrouping: true,
   showRoleBadge: true,
   showTimestamps: true,
@@ -122,6 +126,8 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
     theme: readEnum('theme', ALLOWED_VALUES.theme, DEFAULT_PREFS.theme),
     layout: readEnum('layout', ALLOWED_VALUES.layout, DEFAULT_PREFS.layout),
     chatStyle: readEnum('chatStyle', ALLOWED_VALUES.chatStyle, DEFAULT_PREFS.chatStyle),
+    chatWidth: readEnum('chatWidth', ALLOWED_VALUES.chatWidth, DEFAULT_PREFS.chatWidth),
+    chatFont: readEnum('chatFont', ALLOWED_VALUES.chatFont, DEFAULT_PREFS.chatFont),
     textTone: readEnum('textTone', ALLOWED_VALUES.textTone, DEFAULT_PREFS.textTone),
     quoteColor: readEnum('quoteColor', ALLOWED_VALUES.quoteColor, DEFAULT_PREFS.quoteColor),
     fontScale: clampNumber(readStorageRaw(storage, 'fontScale'), 0.85, 1.4, DEFAULT_PREFS.fontScale),
@@ -154,6 +160,8 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
     'theme',
     'layout',
     'chatStyle',
+    'chatWidth',
+    'chatFont',
     'textTone',
     'quoteColor',
     'fontScale',
@@ -211,6 +219,8 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
     root.dataset.stdcTheme = state.resolvedTheme;
     root.dataset.stdcLayout = state.resolvedLayout;
     root.dataset.stdcChatStyle = state.chatStyle;
+    root.dataset.stdcChatWidth = state.chatWidth;
+    root.dataset.stdcChatFont = state.chatFont;
     root.dataset.stdcTextTone = state.textTone;
     root.dataset.stdcQuote = state.quoteColor;
     root.dataset.stdcMobilePane = state.mobilePane;
@@ -230,6 +240,8 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
       'stdcTheme',
       'stdcLayout',
       'stdcChatStyle',
+      'stdcChatWidth',
+      'stdcChatFont',
       'stdcTextTone',
       'stdcQuote',
       'stdcMobilePane',
@@ -257,6 +269,8 @@ export function createStore({ storage = null, win = globalThis.window } = {}) {
       theme: DEFAULT_PREFS.theme,
       layout: DEFAULT_PREFS.layout,
       chatStyle: DEFAULT_PREFS.chatStyle,
+      chatWidth: DEFAULT_PREFS.chatWidth,
+      chatFont: DEFAULT_PREFS.chatFont,
       textTone: DEFAULT_PREFS.textTone,
       quoteColor: DEFAULT_PREFS.quoteColor,
       fontScale: DEFAULT_PREFS.fontScale,

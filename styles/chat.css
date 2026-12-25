@@ -166,7 +166,7 @@ html[data-stdc-enabled="on"] #chat {
   overflow-x: hidden !important;
   background: transparent !important;
   border: none !important;
-  padding: 8px 0 20px !important;
+  padding: 8px 0 36px !important;
   margin: 0 !important;
   scrollbar-width: thin;
   scrollbar-color: var(--stdc-scrollbar-thumb) var(--stdc-scrollbar);
@@ -249,7 +249,10 @@ html[data-stdc-enabled="on"] #chat {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 18px 16px 10px;
+  max-width: var(--stdc-chat-max-w);
+  margin: 18px auto 10px;
+  padding: 0 var(--stdc-chat-pad-x);
+  box-sizing: border-box;
   color: var(--stdc-text-muted);
   font-size: 12px;
   font-weight: 600;
@@ -263,12 +266,21 @@ html[data-stdc-enabled="on"] #chat {
   background: var(--stdc-border);
 }
 
-/* ===== 满版正文 + 一问一答气泡 / 经典全左 消息流重构（无损作用在原生 .mes） ===== */
+/* ===== 舒适居中栏宽 + 一问一答气泡 / 经典全左 消息流重构（无损作用在原生 .mes） ===== */
+html[data-stdc-enabled="on"] #chat .stdc-chat-hero {
+  max-width: var(--stdc-chat-max-w);
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
 html[data-stdc-enabled="on"] #chat .mes {
   position: relative !important;
   display: block !important;
-  margin: 0 !important;
-  padding: 14px 16px 10px !important;
+  width: 100% !important;
+  max-width: var(--stdc-chat-max-w) !important;
+  margin: 0 auto !important;
+  padding: 14px var(--stdc-chat-pad-x) 10px !important;
+  box-sizing: border-box !important;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
@@ -285,11 +297,11 @@ html[data-stdc-enabled="on"] #chat .mes.stdc-mes-flash {
   background: var(--stdc-brand-soft) !important;
 }
 
-/* 顶部作者行头像（绝对定位于左上角，正文与交互状态卡在标题行下方 100% 满版平铺，彻底消除左侧 72px 死区） */
+/* 顶部作者行头像（绝对定位于栏宽左上角，正文在标题行下方自由舒展，无左侧死区） */
 html[data-stdc-enabled="on"] #chat .mes .mesAvatarWrapper {
   position: absolute !important;
   top: 14px !important;
-  left: 16px !important;
+  left: var(--stdc-chat-pad-x) !important;
   width: 38px !important;
   min-width: 38px !important;
   height: 38px !important;
@@ -360,13 +372,14 @@ html[data-stdc-enabled="on"] #chat .mes .ch_name {
   margin: 0 0 8px !important;
 }
 
-/* 一问一答模式（默认）：用户消息靠右成柔和 Discord 蓝紫气泡，AI 靠左满版输出 */
+/* 一问一答模式（默认）：用户消息靠右成柔和 Discord 蓝紫气泡，操作条紧贴气泡正下方 */
 html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] {
   display: flex !important;
   flex-direction: row-reverse !important;
+  flex-wrap: wrap !important;
   align-items: flex-start !important;
-  gap: 10px !important;
-  padding: 10px 16px 8px !important;
+  gap: 6px 10px !important;
+  padding: 10px var(--stdc-chat-pad-x) 8px !important;
 }
 html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper {
   position: static !important;
@@ -461,10 +474,12 @@ html[data-stdc-enabled="on"][data-stdc-timestamps="off"] .stdc-time-badge {
   display: none !important;
 }
 
-/* 正文排版（使用护眼正文色，避免纯白在 OLED 上刺眼泛光） */
+/* 正文排版（护眼正文色 + 自定义字体家族 + 舒展行距与段距） */
 html[data-stdc-enabled="on"] #chat .mes .mes_text {
+  font-family: var(--stdc-font-chat) !important;
   font-size: calc(15px * var(--stdc-font-scale)) !important;
   line-height: var(--stdc-line-height) !important;
+  letter-spacing: 0.015em;
   color: var(--stdc-chat-text) !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -472,7 +487,7 @@ html[data-stdc-enabled="on"] #chat .mes .mes_text {
 }
 
 html[data-stdc-enabled="on"] #chat .mes .mes_text p {
-  margin: 0 0 0.55em !important;
+  margin: 0 0 0.78em !important;
 }
 html[data-stdc-enabled="on"] #chat .mes .mes_text p:last-child {
   margin-bottom: 0 !important;
@@ -542,54 +557,168 @@ html[data-stdc-enabled="on"] #chat .mes details.mes_reasoning_details .mes_reaso
   line-height: 1.5 !important;
 }
 
-/* 悬浮右上角工具条（编辑 / 重生成 / 更多） */
+/* 原生悬浮工具条：默认退居后台，点击我们底部的「⋯ 更多」时清晰展开完整酒馆拓展操作（翻译/画图/分支/检查点/隐藏） */
 html[data-stdc-enabled="on"] #chat .mes .mes_buttons {
   position: absolute !important;
-  top: -12px !important;
-  right: 16px !important;
+  bottom: 42px !important;
+  top: auto !important;
+  right: var(--stdc-chat-pad-x) !important;
   background: var(--stdc-bg-elevated) !important;
   border: 1px solid var(--stdc-border-strong) !important;
-  border-radius: var(--stdc-radius-sm) !important;
-  padding: 2px 4px !important;
+  border-radius: 14px !important;
+  padding: 5px 7px !important;
   box-shadow: var(--stdc-shadow-pop) !important;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-  z-index: 5 !important;
+  display: none !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  max-width: calc(100% - 32px) !important;
+  z-index: 20 !important;
 }
 
-html[data-stdc-enabled="on"][data-stdc-layout="pc"] #chat .mes:hover .mes_buttons,
-html[data-stdc-enabled="on"] #chat .mes:focus-within .mes_buttons {
+html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open .mes_buttons {
+  display: flex !important;
   opacity: 1 !important;
   pointer-events: auto !important;
+}
+html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open .mes_buttons .extraMesButtonsHint {
+  display: none !important;
+}
+html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open .mes_buttons .extraMesButtons {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 html[data-stdc-enabled="on"] #chat .mes .mes_button {
   color: var(--stdc-text-secondary) !important;
-  padding: 4px 6px !important;
-  border-radius: 5px !important;
-  opacity: 0.9 !important;
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
+  opacity: 0.95 !important;
+  font-size: 14px !important;
 }
 html[data-stdc-enabled="on"] #chat .mes .mes_button:hover {
   background: var(--stdc-bg-hover) !important;
   color: var(--stdc-text-primary) !important;
 }
 
-/* Swipe 切换器精简内联 */
-html[data-stdc-enabled="on"] #chat .mes .swipe_left,
-html[data-stdc-enabled="on"] #chat .mes .swipe_right {
-  color: var(--stdc-text-muted) !important;
-  opacity: 0.7 !important;
+/* 编辑模式工具栏（确认 / 复制 / 推理 / 删除 / 上下移 / 取消）清晰贴顶显示 */
+html[data-stdc-enabled="on"] #chat .mes:has(.edit_textarea) .mes_edit_buttons {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: auto !important;
 }
-html[data-stdc-enabled="on"] #chat .mes .swipe_left:hover,
-html[data-stdc-enabled="on"] #chat .mes .swipe_right:hover {
-  color: var(--stdc-text-primary) !important;
-  opacity: 1 !important;
+html[data-stdc-enabled="on"] #chat .mes:has(.edit_textarea) .stdc-mes-actions {
+  display: none !important;
 }
-html[data-stdc-enabled="on"] #chat .mes .swipes-counter {
-  margin-top: 4px !important;
-  font-size: 11px !important;
-  color: var(--stdc-text-muted) !important;
+
+/* 原生块级 swipe 箭头保留 DOM 以兼容第三方脚本，视觉统一由底部 .stdc-mes-actions 的 ‹ N/M › 接管 */
+html[data-stdc-enabled="on"] #chat .mes > .swipe_left,
+html[data-stdc-enabled="on"] #chat .mes > .swipeRightBlock {
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ===== 独立前端消息一键操作栏（重生 / Swipe / 编辑 / 复制 / 删除 / 更多） ===== */
+html[data-stdc-enabled="on"] #chat .mes > .stdc-mes-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  opacity: 0.88;
+  transition: opacity var(--stdc-dur-fast);
+}
+html[data-stdc-enabled="on"][data-stdc-layout="pc"] #chat .mes:not(:hover):not(:focus-within):not(.stdc-extra-open) > .stdc-mes-actions:not(.is-latest) {
+  opacity: 0.58;
+}
+html[data-stdc-enabled="on"] #chat .mes:hover > .stdc-mes-actions,
+html[data-stdc-enabled="on"] #chat .mes:focus-within > .stdc-mes-actions,
+html[data-stdc-enabled="on"] #chat .mes.stdc-extra-open > .stdc-mes-actions,
+html[data-stdc-enabled="on"] #chat .mes > .stdc-mes-actions.is-latest {
+  opacity: 1;
+}
+
+html[data-stdc-enabled="on"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] > .stdc-mes-actions {
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  padding-right: 44px;
+  margin-top: 2px;
+  box-sizing: border-box;
+}
+
+.stdc-mes-act-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.stdc-mes-act-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stdc-text-secondary);
+  height: 28px;
+  min-width: 28px;
+  padding: 0 7px;
+  border-radius: var(--stdc-radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: 600 12px/1 var(--stdc-font-sans);
+  cursor: pointer;
+  transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
+}
+.stdc-mes-act-btn:hover {
+  background: var(--stdc-bg-btn);
+  color: var(--stdc-text-primary);
+}
+.stdc-mes-act-btn.is-primary {
+  background: var(--stdc-bg-btn);
+  color: var(--stdc-text-primary);
+  padding: 0 11px;
+}
+.stdc-mes-act-btn.is-primary:hover {
+  background: var(--stdc-brand);
+  color: #ffffff;
+}
+.stdc-mes-act-btn.is-danger:hover {
+  background: rgba(242, 63, 66, 0.16);
+  color: #ff8a8c;
+}
+
+.stdc-swipe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 3px;
+  border-radius: var(--stdc-radius-pill);
+  background: var(--stdc-bg-well);
+}
+.stdc-swipe-pill .stdc-mes-act-btn.is-swipe {
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+}
+.stdc-swipe-count {
+  font: 600 11.5px/1 var(--stdc-font-sans);
+  color: var(--stdc-text-secondary);
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
 }
 
 /* 悬浮回到底部胶囊（高权重防透明背景与正文撞色） */
@@ -853,16 +982,26 @@ html[data-stdc-enabled="on"] #extensionsMenu .list-group-item:hover {
   width: var(--stdc-inspector-width);
   background: var(--stdc-bg-sidebar);
   border-left: 1px solid var(--stdc-border);
-  pointer-events: auto;
+  pointer-events: none;
+  visibility: hidden;
   z-index: var(--stdc-z-inspector);
   transform: translate3d(100%, 0, 0);
-  transition: transform var(--stdc-dur-normal) var(--stdc-ease-out);
+  transition: transform var(--stdc-dur-normal) var(--stdc-ease-out), visibility 0s linear var(--stdc-dur-normal);
   display: flex;
   flex-direction: column;
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="pc"][data-stdc-inspector="open"] #stdc-inspector {
   transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform var(--stdc-dur-normal) var(--stdc-ease-out), visibility 0s linear 0s;
+}
+
+/* 设置页打开时彻底卸载角色资料抽屉，杜绝移动端滚屏把底层抽屉拉出视口 */
+html[data-stdc-enabled="on"][data-stdc-settings="open"] #stdc-inspector,
+html[data-stdc-enabled="on"][data-stdc-settings="open"] #stdc-inspector-backdrop {
+  display: none !important;
 }
 
 #stdc-inspector-backdrop {
@@ -1095,16 +1234,19 @@ html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-mobile-pane="i
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #chat .mes {
-  padding: 10px 12px 8px !important;
-  gap: 10px !important;
+  padding: 12px var(--stdc-chat-pad-x) 9px !important;
+  gap: 8px !important;
 }
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #chat .mes .mesAvatarWrapper {
-  top: 10px !important;
-  left: 12px !important;
+  top: 12px !important;
+  left: var(--stdc-chat-pad-x) !important;
 }
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper {
   top: auto !important;
   left: auto !important;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-chat-style="bubble"] #chat .mes[is_user="true"] .mes_block {
+  max-width: min(80%, 52ch) !important;
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #form_sheld {
@@ -1128,9 +1270,14 @@ html[data-stdc-enabled="on"][data-stdc-layout="mobile"] #stdc-inspector {
   border-top: 1px solid var(--stdc-border-strong);
   border-radius: var(--stdc-radius-xl) var(--stdc-radius-xl) 0 0;
   transform: translate3d(0, 100%, 0);
+  visibility: hidden;
+  pointer-events: none;
   overflow: hidden;
 }
 
 html[data-stdc-enabled="on"][data-stdc-layout="mobile"][data-stdc-mobile-pane="inspector"] #stdc-inspector {
   transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform var(--stdc-dur-normal) var(--stdc-ease-out), visibility 0s linear 0s;
 }

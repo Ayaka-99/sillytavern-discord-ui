@@ -1,5 +1,5 @@
-import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.7.0';
-import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.7.0';
+import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.8.0';
+import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.8.0';
 
 const PINNED_CHATS_KEY = 'pinnedChats';
 
@@ -39,6 +39,7 @@ export function pinnedChatKey(record) {
 export function createStBridge(win = globalThis.window) {
   let groupModulePromise = null;
   let personaModulePromise = null;
+  let scriptModulePromise = null;
 
   function getContext() {
     return win?.SillyTavern?.getContext?.() || null;
@@ -516,6 +517,58 @@ export function createStBridge(win = globalThis.window) {
     throw new Error('当前酒馆版本不支持直接切换人设');
   }
 
+  async function loadScriptModule() {
+    if (!scriptModulePromise) {
+      scriptModulePromise = import(resolveModuleUrl('/script.js')).catch((error) => {
+        console.warn('[ST-DC] 无法导入 /script.js:', error);
+        return null;
+      });
+    }
+    return scriptModulePromise;
+  }
+
+  async function deleteMessageById(mesId, mesEl = null) {
+    const numericId = Number(mesId);
+    const ctx = getContext();
+    const chat = Array.isArray(ctx?.chat) ? ctx.chat : [];
+    const message = Number.isInteger(numericId) ? chat[numericId] : null;
+    const mod = await loadScriptModule();
+    if (typeof mod?.deleteMessage === 'function' && Number.isInteger(numericId)) {
+      const swipes = Array.isArray(message?.swipes) ? message.swipes : [];
+      const selectedSwipe = message?.swipe_id ?? undefined;
+      const canDeleteSwipe = !message?.is_user
+        && swipes.length > 1
+        && numericId === chat.length - 1
+        && selectedSwipe !== undefined;
+      const askConfirm = ctx?.powerUserSettings?.confirm_message_delete !== false;
+      await mod.deleteMessage(numericId, canDeleteSwipe ? selectedSwipe : undefined, askConfirm);
+      return true;
+    }
+    const editBtn = mesEl?.querySelector?.('.mes_edit');
+    const delBtn = mesEl?.querySelector?.('.mes_edit_delete');
+    if (editBtn && delBtn) {
+      editBtn.click();
+      await new Promise((r) => setTimeout(r, 0));
+      delBtn.click();
+      return true;
+    }
+    return false;
+  }
+
+  function regenerateLastMessage() {
+    const regenEl = win.document?.getElementById?.('option_regenerate');
+    if (regenEl) {
+      regenEl.click();
+      return true;
+    }
+    const ctx = getContext();
+    if (typeof ctx?.generate === 'function') {
+      void ctx.generate('regenerate');
+      return true;
+    }
+    return false;
+  }
+
   function triggerNativeClick(selector) {
     const el = win.document?.querySelector?.(selector);
     if (!el) return false;
@@ -595,6 +648,8 @@ export function createStBridge(win = globalThis.window) {
     togglePinnedChat,
     getPersonas,
     switchPersona,
+    deleteMessageById,
+    regenerateLastMessage,
     triggerNativeClick,
     subscribeEvents,
   };
