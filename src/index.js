@@ -1,0 +1,365 @@
+import { createStore } from './core/state.js';
+import { createDomMover } from './core/dom-mover.js';
+import { createStBridge } from './core/st-bridge.js';
+import { svgIcon } from './core/icons.js';
+import { createShell } from './layout/shell.js';
+import { mountGuildRail } from './layout/rail.js';
+import { mountChannelList } from './layout/channel-list.js';
+import { mountUserDock } from './layout/user-dock.js';
+import { mountChatHeader } from './layout/chat-header.js';
+import { mountInspector } from './layout/inspector.js';
+import { mountChatDecorator } from './chat/chat-decorator.js';
+import { mountComposerEnhance } from './chat/composer-enhance.js';
+import { mountSettingsOverlay } from './settings/settings-overlay.js';
+import { mountViewportGuard } from './mobile/viewport-guard.js';
+
+const STYLE_FILES = [
+  '../styles/tokens.css',
+  '../styles/shell.css',
+  '../styles/chat.css',
+  '../styles/settings.css',
+];
+
+function injectStyles(doc, version) {
+  const links = [];
+  for (const rel of STYLE_FILES) {
+    const href = new URL(`${rel}?v=${version}`, import.meta.url).href;
+    const existing = doc.querySelector(`link[data-stdc-style="${rel}"]`);
+    if (existing) {
+      links.push(existing);
+      continue;
+    }
+    const link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.dataset.stdcStyle = rel;
+    doc.head.appendChild(link);
+    links.push(link);
+  }
+  return links;
+}
+
+export async function startStDiscord({ version = '0.1.0', safety, win = globalThis.window } = {}) {
+  const doc = win.document;
+  if (!doc?.body) {
+    await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
+  }
+
+  const storage = (() => {
+    try {
+      return win.localStorage;
+    } catch {
+      return null;
+    }
+  })();
+
+  const store = createStore({ storage, win });
+  const domMover = createDomMover(doc);
+  const bridge = createStBridge(win);
+  const styleLinks = injectStyles(doc, version);
+
+  // 初始化移动端首屏窗格：若酒馆已有打开的角色/群聊，桌机直接可见，手机默认先展示 Hub（对齐微信/Discord 手机习惯）
+  store.applyHtmlAttrs(doc.documentElement);
+
+  const shell = createShell(doc);
+
+  let createMenuPopover = null;
+  function closeCreateMenu() {
+    if (createMenuPopover) {
+      createMenuPopover.remove();
+      createMenuPopover = null;
+    }
+  }
+
+  function openCreateMenu(anchorEl) {
+    if (createMenuPopover) {
+      closeCreateMenu();
+      return;
+    }
+    const pop = doc.createElement('div');
+    pop.className = 'stdc-popover stdc-create-popover';
+    pop.setAttribute('role', 'menu');
+    pop.setAttribute('aria-label', '创建与导入菜单');
+
+    const head = doc.createElement('div');
+    head.className = 'stdc-popover-header';
+    head.innerHTML = '<span>创建与导入</span>';
+    pop.appendChild(head);
+
+    const list = doc.createElement('div');
+    list.className = 'stdc-popover-list';
+
+    const items = [
+      {
+        icon: 'userPlus',
+        title: '新建角色卡',
+        desc: '打开酒馆原生角色编辑器',
+        action: () => {
+          settingsOverlay.open('character', { directDetail: true });
+          setTimeout(() => bridge.triggerNativeClick('#rm_button_create'), 50);
+        },
+      },
+      {
+        icon: 'plus',
+        title: '导入角色卡',
+        desc: '支持 PNG / JSON / CHARX',
+        action: () => {
+          if (!bridge.triggerNativeClick('#character_import_button')) {
+            settingsOverlay.open('character', { directDetail: true });
+          }
+        },
+      },
+      {
+        icon: 'users',
+        title: '新建群聊服务器',
+        desc: '将多位角色拉入同一群聊频道',
+        action: () => {
+          settingsOverlay.open('character', { directDetail: true });
+          setTimeout(() => bridge.triggerNativeClick('#rm_button_group_chats'), 50);
+        },
+      },
+    ];
+
+    for (const def of items) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stdc-popover-item';
+      btn.innerHTML = `
+        ${svgIcon(def.icon, 'stdc-ico stdc-ico--sm')}
+        <span class="stdc-popover-item-text">
+          <strong>${def.title}</strong>
+          <small>${def.desc}</small>
+        </span>
+      `;
+      btn.addEventListener('click', () => {
+        closeCreateMenu();
+        def.action();
+      });
+      list.appendChild(btn);
+    }
+
+    pop.appendChild(list);
+    shell.popoverLayer.appendChild(pop);
+    createMenuPopover = pop;
+
+    const rect = anchorEl.getBoundingClientRect();
+    const left = Math.min(Math.max(10, rect.left), win.innerWidth - 286);
+    const top = Math.min(rect.bottom + 8, win.innerHeight - 210);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${Math.max(10, top)}px`;
+
+    const onOutside = (e) => {
+      if (!pop.contains(e.target) && !anchorEl.contains(e.target)) {
+        closeCreateMenu();
+        doc.removeEventListener('pointerdown', onOutside, true);
+      }
+    };
+    setTimeout(() => doc.addEventListener('pointerdown', onOutside, true), 0);
+  }
+
+  function handleSelectRail(key) {
+    store.set({ railSelection: key });
+    rail.render();
+    channelList.handleSelectionChange(key);
+    if (store.get('resolvedLayout') === 'mobile') {
+      store.set({ mobilePane: 'hub' });
+    }
+  }
+
+  async function handleOpenChat(target, { stayInHub = false } = {}) {
+    try {
+      if (target.kind === 'group') {
+        await bridge.openGroupChat(target.group, target.file || null);
+      } else {
+        await bridge.openCharacterChat(target.avatar, target.file || null);
+      }
+      inspector.clearOverride();
+      if (!stayInHub && store.get('resolvedLayout') === 'mobile') {
+        store.set({ mobilePane: 'chat' });
+      }
+      syncAllViews();
+    } catch (error) {
+      console.error('[ST-DC] 切换对话失败:', error);
+      safety?.reportError?.(error);
+    }
+  }
+
+  function handleToggleInspector(entity = null, kind = null) {
+    if (entity && kind) {
+      inspector.inspectEntity(entity, kind);
+      if (store.get('resolvedLayout') === 'mobile') {
+        store.set({ mobilePane: 'inspector' });
+      } else {
+        store.set({ inspectorOpen: true });
+      }
+      return;
+    }
+
+    inspector.clearOverride();
+    if (store.get('resolvedLayout') === 'mobile') {
+      const next = store.get('mobilePane') === 'inspector' ? 'chat' : 'inspector';
+      store.set({ mobilePane: next });
+    } else {
+      store.set({ inspectorOpen: !store.get('inspectorOpen') });
+    }
+  }
+
+  function handleCloseInspector() {
+    if (store.get('resolvedLayout') === 'mobile') {
+      store.set({ mobilePane: 'chat' });
+    } else {
+      store.set({ inspectorOpen: false });
+    }
+  }
+
+  const settingsOverlay = mountSettingsOverlay({
+    container: shell.settingsLayer,
+    doc,
+    win,
+    store,
+    domMover,
+    safety,
+    onClose: () => syncAllViews(),
+  });
+
+  const rail = mountGuildRail({
+    container: shell.rail,
+    doc,
+    store,
+    bridge,
+    onSelectRail: handleSelectRail,
+    onOpenCreateMenu: openCreateMenu,
+  });
+
+  const channelList = mountChannelList({
+    container: shell.sidebar,
+    doc,
+    store,
+    bridge,
+    onSelectRail: handleSelectRail,
+    onOpenChat: handleOpenChat,
+    onOpenInspector: (entity, kind) => handleToggleInspector(entity, kind),
+    onOpenCreateMenu: openCreateMenu,
+  });
+
+  const userDock = mountUserDock({
+    container: shell.userDock,
+    popoverLayer: shell.popoverLayer,
+    doc,
+    store,
+    bridge,
+    onOpenSettings: (tab) => settingsOverlay.open(tab, { directDetail: tab !== 'appearance' }),
+  });
+
+  const chatHeader = mountChatHeader({
+    container: shell.chatHeader,
+    popoverLayer: shell.popoverLayer,
+    doc,
+    store,
+    bridge,
+    onBackToHub: () => store.set({ mobilePane: 'hub' }),
+    onToggleInspector: () => handleToggleInspector(),
+    onOpenSettings: (tab) => settingsOverlay.open(tab, { directDetail: true }),
+  });
+
+  const inspector = mountInspector({
+    container: shell.inspector,
+    backdrop: shell.inspectorBackdrop,
+    doc,
+    store,
+    bridge,
+    onClose: handleCloseInspector,
+    onOpenChannelView: (key) => {
+      handleCloseInspector();
+      handleSelectRail(key);
+    },
+    onOpenSettings: (tab) => settingsOverlay.open(tab, { directDetail: true }),
+  });
+
+  const chatDecorator = mountChatDecorator({
+    doc,
+    store,
+    bridge,
+    onOpenInspector: () => handleToggleInspector(),
+    onStartNewChat: () => bridge.startNewChat(),
+  });
+
+  const composerEnhance = mountComposerEnhance({ doc, bridge });
+
+  const viewportGuard = mountViewportGuard({
+    win,
+    doc,
+    store,
+    onSwipeBackToHub: () => store.set({ mobilePane: 'hub' }),
+  });
+
+  function syncAllViews() {
+    rail.render();
+    channelList.render();
+    userDock.render();
+    chatHeader.render();
+    inspector.render();
+    chatDecorator.sync();
+    composerEnhance.sync();
+  }
+
+  const unsubStore = store.subscribe((_state, changedKeys) => {
+    store.applyHtmlAttrs(doc.documentElement);
+    if (changedKeys.includes('resolvedLayout') || changedKeys.includes('resolvedTheme')) {
+      syncAllViews();
+      if (store.get('settingsOpen')) settingsOverlay.render();
+    } else if (changedKeys.includes('inspectorOpen') || changedKeys.includes('mobilePane')) {
+      chatHeader.render();
+      inspector.render();
+    } else if (changedKeys.includes('compactGrouping') || changedKeys.includes('showRoleBadge') || changedKeys.includes('showTimestamps')) {
+      chatDecorator.sync();
+    }
+  });
+
+  let refreshTimer = null;
+  const unsubEvents = bridge.subscribeEvents((eventName) => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      syncAllViews();
+      const sel = store.get('railSelection') || 'dm';
+      if (sel === 'dm') {
+        void channelList.refreshRecent();
+      } else if (sel.startsWith('char:') || sel.startsWith('group:')) {
+        void channelList.refreshChannels(sel);
+      }
+    }, eventName === 'message_received' ? 120 : 60);
+  });
+
+  // 延迟一次初始化同步，确保在 SillyTavern 异步加载完角色列表后立即刷出真实数据
+  const bootSyncTimer = setTimeout(() => {
+    syncAllViews();
+    void channelList.refreshRecent();
+  }, 450);
+
+  return {
+    store,
+    bridge,
+    domMover,
+    openSettings: (tab) => settingsOverlay.open(tab),
+    destroy() {
+      clearTimeout(bootSyncTimer);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      closeCreateMenu();
+      unsubStore();
+      unsubEvents();
+      settingsOverlay.destroy();
+      domMover.restoreAll();
+      viewportGuard.destroy();
+      composerEnhance.destroy();
+      chatDecorator.destroy();
+      chatHeader.destroy();
+      userDock.destroy();
+      channelList.destroy();
+      shell.destroy();
+      store.clearHtmlAttrs(doc.documentElement);
+      store.destroy();
+      for (const link of styleLinks) link.remove();
+    },
+  };
+}

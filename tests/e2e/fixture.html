@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SillyTavern · ST-DC 集成测试页</title>
+  <style>
+    body { margin: 0; background: #181a1f; color: #e2e4e9; font-family: system-ui, sans-serif; }
+    .drawer-content.closedDrawer { display: none; }
+    .drawer-content.openDrawer { display: block; }
+    #options { display: none; }
+  </style>
+</head>
+<body>
+  <div id="bg1"></div>
+  <div id="bg_custom"></div>
+
+  <!-- 模拟酒馆原生顶栏与全部 9 个抽屉，严格匹配 SillyTavern public/index.html ID -->
+  <div id="top-bar">
+    <div id="top-settings-holder">
+      <div class="drawer" id="ai-config-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="left-nav-panel" class="drawer-content closedDrawer">
+          <h4>AI 预设与采样参数</h4>
+          <label>温度 (Temperature): <input type="range" min="0" max="2" step="0.05" value="0.9"></label>
+          <p>原生 #left-nav-panel 抽屉内容完整存活。</p>
+        </div>
+      </div>
+
+      <div class="drawer" id="sys-settings-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="rm_api_block" class="drawer-content closedDrawer">
+          <h4>API 连接与模型选择</h4>
+          <select id="main_api"><option value="openai">Chat Completion (Claude / OpenAI)</option></select>
+          <p>原生 #rm_api_block 抽屉内容完整存活。</p>
+        </div>
+      </div>
+
+      <div class="drawer" id="advanced-formatting-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="AdvancedFormatting" class="drawer-content closedDrawer">
+          <h4>高级格式化与上下文模板</h4>
+          <p>原生 #AdvancedFormatting 抽屉内容完整存活。</p>
+        </div>
+      </div>
+
+      <div class="drawer" id="WI-SP-button">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="WorldInfo" class="drawer-content closedDrawer">
+          <h4>世界书 (World Info)</h4>
+          <p>原生 #WorldInfo 抽屉内容完整存活。</p>
+        </div>
+      </div>
+
+      <div class="drawer" id="user-settings-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="user-settings-block" class="drawer-content closedDrawer">
+          <h4>酒馆用户通用设置</h4>
+          <p>原生 #user-settings-block 抽屉内容完整存活。</p>
+        </div>
+      </div>
+
+      <div class="drawer" id="backgrounds-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="Backgrounds" class="drawer-content closedDrawer">
+          <h4>背景图库</h4>
+          <p>原生 #Backgrounds 抽屉内容完整存活。</p>
+        </div>
+      </div>
+
+      <div class="drawer" id="extensions-settings-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="rm_extensions_block" class="drawer-content closedDrawer">
+          <h4>第三方扩展管理</h4>
+          <div id="extensions_settings"></div>
+          <div id="extensions_settings2"></div>
+        </div>
+      </div>
+
+      <div class="drawer" id="persona-management-drawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="PersonaManagement" class="drawer-content closedDrawer">
+          <h4>人设管理 (Personas)</h4>
+          <div id="user_avatar_block">
+            <div class="avatar-container selected" data-avatar-id="laenc.svg"><img src="/User Avatars/laenc.svg" alt="Laenc."></div>
+            <div class="avatar-container" data-avatar-id="observer.svg"><img src="/User Avatars/observer.svg" alt="夜间观察员"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer" id="rightNavDrawer">
+        <div class="drawer-toggle"><div class="drawer-icon"></div></div>
+        <div id="right-nav-panel" class="drawer-content closedDrawer">
+          <h4>角色卡与群聊管理</h4>
+          <button id="rm_button_create" type="button">新建角色卡</button>
+          <button id="character_import_button" type="button">导入角色卡</button>
+          <button id="rm_button_group_chats" type="button">新建群聊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原生作者注释隐藏面板（与酒馆默认扩展一致） -->
+  <div id="floatingPrompt" style="display:none;">
+    <textarea id="extension_floating_prompt">雨夜氛围保持克制，对话偏日常电影感。</textarea>
+  </div>
+
+  <!-- 原生主聊天容器 #sheld -->
+  <div id="sheld">
+    <div id="chat"></div>
+    <div id="form_sheld">
+      <div id="options">
+        <a id="option_start_new_chat">开启新对话</a>
+        <a id="option_toggle_AN">作者注释</a>
+      </div>
+      <form id="send_form" onsubmit="return false;">
+        <div id="nonQRFormItems">
+          <div id="leftSendForm">
+            <div id="options_button" title="更多操作">+</div>
+          </div>
+          <textarea id="send_textarea" placeholder="Type a message..."></textarea>
+          <div id="rightSendForm">
+            <div id="send_but" title="发送">➤</div>
+            <div id="mes_stop" style="display:none;" title="停止">■</div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 可选：通过 ?simulate_claude_web=1 测试冲突自动退让机制
+    if (new URLSearchParams(location.search).get('simulate_claude_web') === '1') {
+      document.documentElement.setAttribute('data-cw-v4', 'on');
+    }
+
+    (function setupMockSillyTavern() {
+      const listeners = new Map();
+      const eventSource = {
+        on(evt, fn) {
+          if (!listeners.has(evt)) listeners.set(evt, new Set());
+          listeners.get(evt).add(fn);
+        },
+        removeListener(evt, fn) {
+          listeners.get(evt)?.delete(fn);
+        },
+        emit(evt, ...args) {
+          for (const fn of listeners.get(evt) || []) fn(...args);
+        },
+      };
+
+      const characters = [
+        {
+          name: '鱼丸',
+          avatar: 'yuwan.svg',
+          fav: true,
+          chat: '主线-雨夜重逢',
+          date_last_chat: Date.now() - 4 * 60_000,
+          first_mes: '雨点敲在便利店玻璃上，你终于推门进来了。',
+          description: '喜欢深夜煮关东煮、说话轻声细语的温柔猫系店主。',
+          personality: '温柔、敏锐、偶尔毒舌但很可靠。',
+          scenario: '凌晨一点的街角二十四小时便利店。',
+          data: { creator: '社区作者·阿风', character_version: '2.1', creator_notes: '适合深夜慢节奏日常向对话。' },
+        },
+        {
+          name: 'Atlas',
+          avatar: 'atlas.svg',
+          fav: true,
+          chat: 'Atlas - 2026-2-12@00h19m05s',
+          date_last_chat: Date.now() - 2 * 3600_000,
+          first_mes: '你好！欢迎回到控制塔，今天想聊什么？',
+          description: '冷静克制的星港调度助手，擅长世界观推演与长线剧情记录。',
+          data: { creator: 'ST-DC Demo', character_version: '1.0' },
+        },
+        {
+          name: '林浅',
+          avatar: 'linqian.svg',
+          fav: true,
+          chat: '旧书店偶遇',
+          date_last_chat: Date.now() - 28 * 3600_000,
+          first_mes: '这本书的扉页夹着一张泛黄的车票。',
+          description: '经营旧书店与胶片冲洗暗房的自由摄影师。',
+          data: { creator: '社区作者·青禾', character_version: '1.4' },
+        },
+        {
+          name: '星野',
+          avatar: 'xingye.svg',
+          fav: false,
+          chat: '天台观星',
+          date_last_chat: Date.now() - 5 * 86400_000,
+          first_mes: '今晚能见度很好，望远镜已经校准好了。',
+          description: '天文社长，随身带着星图与保温杯。',
+          data: { creator: '社区作者·北辰' },
+        },
+      ];
+
+      const groups = [
+        {
+          id: 'grp-cafe-01',
+          name: '星际咖啡馆',
+          avatar_url: '/thumbnail?type=avatar&file=cafe.svg',
+          description: '深夜营业的多角色圆桌聊天室，适合自由群像互动。',
+          members: ['yuwan.svg', 'atlas.svg', 'linqian.svg'],
+          chats: ['一般', '德州扑克-508桌'],
+          chat_id: '一般',
+          date_last_chat: Date.now() - 18 * 60_000,
+        },
+      ];
+
+      const tags = [
+        { id: 'tag-daily', name: '日常', color: '#5865f2' },
+        { id: 'tag-scifi', name: '科幻', color: '#23a55a' },
+        { id: 'tag-mystery', name: '悬疑', color: '#f0b232' },
+      ];
+
+      const tagMap = {
+        'yuwan.svg': ['tag-daily'],
+        'atlas.svg': ['tag-scifi'],
+        'linqian.svg': ['tag-daily', 'tag-mystery'],
+        'grp-cafe-01': ['tag-scifi'],
+      };
+
+      const chatHistoryByKey = {
+        'yuwan.svg::主线-雨夜重逢': [
+          {
+            name: '鱼丸',
+            is_user: false,
+            send_date: 'February 12, 2026 12:19am',
+            mes: '雨点顺着落地窗滑下来，收银台边的小锅冒着热气。她抬头看了你一眼，顺手递来一张纸巾。',
+            reasoning: '场景定调：凌晨便利店雨夜，保持温柔、慢节奏且带画面细节的开场。',
+          },
+          {
+            name: '鱼丸',
+            is_user: false,
+            send_date: 'February 12, 2026 12:20am',
+            mes: '“外头风这么大，怎么又不带伞？萝卜刚炖透，先喝口热汤吧。”',
+          },
+          {
+            name: 'Laenc.',
+            is_user: true,
+            send_date: 'February 12, 2026 12:22am',
+            mes: '我抖了抖外套上的雨水，在吧台边坐下：“刚加班完赶末班车，刚好路过你这里还亮着灯。”',
+          },
+          {
+            name: '鱼丸',
+            is_user: false,
+            send_date: 'February 13, 2026 09:05am',
+            mes: '第二天清晨阳光照进店里，柜台上还留着昨晚没聊完的咖啡杯和一张手写便利贴。',
+          },
+        ],
+        'yuwan.svg::Branch #1 - 主线-雨夜重逢': [
+          {
+            name: '鱼丸',
+            is_user: false,
+            send_date: 'February 12, 2026 12:25am',
+            mes: '【分支剧情】如果昨晚你没有走进便利店，而是在站台下接到了她的电话……',
+          },
+        ],
+        'atlas.svg::Atlas - 2026-2-12@00h19m05s': [
+          {
+            name: 'Atlas',
+            is_user: false,
+            send_date: 'February 12, 2026 12:19am',
+            mes: '欢迎回到星港通讯频道！你可以直接在下方发送消息，或点击左上角切换其他存档分支。',
+          },
+        ],
+        'grp-cafe-01::一般': [
+          {
+            name: 'Atlas',
+            is_user: false,
+            send_date: 'February 12, 2026 12:19am',
+            mes: '星际咖啡馆今日正常营业，全员在线。',
+          },
+          {
+            name: '林浅',
+            is_user: false,
+            send_date: 'February 12, 2026 12:21am',
+            mes: '刚洗完一卷黑白胶片，正好过来蹭杯手冲。',
+          },
+        ],
+      };
+
+      let currentCharacterId = 0;
+      let currentGroupId = null;
+      let currentChatId = '主线-雨夜重逢';
+      let currentPersonaName = 'Laenc.';
+
+      function renderChatDom() {
+        const chatEl = document.getElementById('chat');
+        const key = currentGroupId
+          ? `${currentGroupId}::${currentChatId}`
+          : `${characters[currentCharacterId]?.avatar}::${currentChatId}`;
+        const msgs = chatHistoryByKey[key] || [
+          {
+            name: currentGroupId ? '系统' : (characters[currentCharacterId]?.name || '角色'),
+            is_user: false,
+            send_date: 'February 12, 2026 12:19am',
+            mes: `已切换到存档「${currentChatId}」。`,
+          },
+        ];
+        window.__mockChat = msgs;
+        // 仅替换 .mes，保留 #stdc-chat-hero 供 decorator 同步
+        for (const el of chatEl.querySelectorAll(':scope > .mes')) el.remove();
+
+        msgs.forEach((m, idx) => {
+          const mes = document.createElement('div');
+          mes.className = `mes ${idx === msgs.length - 1 ? 'last_mes' : ''}`.trim();
+          mes.setAttribute('mesid', String(idx));
+          mes.setAttribute('is_user', String(Boolean(m.is_user)));
+          mes.setAttribute('is_system', 'false');
+          mes.setAttribute('ch_name', m.name);
+
+          const avatarFile = m.is_user
+            ? '/User Avatars/laenc.svg'
+            : `/thumbnail?type=avatar&file=${encodeURIComponent(
+                (characters.find((c) => c.name === m.name) || characters[0]).avatar
+              )}`;
+
+          mes.innerHTML = `
+            <div class="mesAvatarWrapper">
+              <div class="avatar"><img src="${avatarFile}" alt="${m.name}"></div>
+              <span class="mesIDDisplay">#${idx}</span>
+            </div>
+            <div class="mes_block">
+              <div class="ch_name">
+                <div class="flex-container alignItemsBaseline">
+                  <span class="name_text">${m.name}</span>
+                  <span class="timestamp">${m.send_date}</span>
+                </div>
+                <div class="mes_buttons">
+                  <span class="mes_button" title="编辑">✎</span>
+                  <span class="mes_button" title="重生成">↻</span>
+                  <span class="mes_button" title="更多">⋯</span>
+                </div>
+              </div>
+              ${m.reasoning ? `<details class="mes_reasoning_details"><summary>思考过程 (1.4s)</summary><div class="mes_reasoning">${m.reasoning}</div></details>` : ''}
+              <div class="mes_text"><p>${m.mes}</p></div>
+              ${idx === msgs.length - 1 && !m.is_user ? '<div class="swipes-counter">1/3</div>' : ''}
+            </div>
+          `;
+          chatEl.appendChild(mes);
+        });
+      }
+
+      const ctx = {
+        characters,
+        groups,
+        tags,
+        tagMap,
+        get characterId() { return currentCharacterId; },
+        get groupId() { return currentGroupId; },
+        get chat() { return window.__mockChat || []; },
+        get name1() { return currentPersonaName; },
+        set name1(v) { currentPersonaName = v; },
+        onlineStatus: 'connected',
+        powerUserSettings: {
+          personas: {
+            'laenc.svg': 'Laenc.',
+            'observer.svg': '夜间观察员',
+          },
+          persona_descriptions: {
+            'laenc.svg': { title: 'All that you want can be vibed' },
+            'observer.svg': { title: '深夜漫游者' },
+          },
+          default_persona: 'laenc.svg',
+        },
+        getChatCompletionModel: () => 'claude-3-7-sonnet',
+        getCurrentChatId: () => currentChatId,
+        getRequestHeaders: () => ({ 'Content-Type': 'application/json' }),
+        getThumbnailUrl: (type, file) =>
+          type === 'persona'
+            ? `/User Avatars/${encodeURIComponent(file)}`
+            : `/thumbnail?type=avatar&file=${encodeURIComponent(file)}`,
+        async selectCharacterById(id) {
+          currentGroupId = null;
+          currentCharacterId = id;
+          currentChatId = characters[id]?.chat || '默认存档';
+          renderChatDom();
+          eventSource.emit('chat_id_changed', currentChatId);
+        },
+        async openCharacterChat(fileName) {
+          currentChatId = fileName;
+          renderChatDom();
+          eventSource.emit('chat_id_changed', currentChatId);
+        },
+        async openGroupChat(groupId, chatId) {
+          currentGroupId = String(groupId);
+          currentCharacterId = undefined;
+          currentChatId = chatId || '一般';
+          renderChatDom();
+          eventSource.emit('chat_id_changed', currentChatId);
+        },
+        eventSource,
+        eventTypes: {
+          CHAT_CHANGED: 'chat_id_changed',
+          CHAT_LOADED: 'chatLoaded',
+          MESSAGE_SENT: 'message_sent',
+          MESSAGE_RECEIVED: 'message_received',
+          MESSAGE_EDITED: 'message_edited',
+          MESSAGE_DELETED: 'message_deleted',
+          MESSAGE_SWIPED: 'message_swiped',
+          CHARACTER_EDITED: 'character_edited',
+          CHARACTER_DELETED: 'character_deleted',
+          GROUP_UPDATED: 'group_updated',
+          PERSONA_CHANGED: 'persona_changed',
+          ONLINE_STATUS_CHANGED: 'online_status_changed',
+          CHATCOMPLETION_MODEL_CHANGED: 'chatcompletion_model_changed',
+          MAIN_API_CHANGED: 'main_api_changed',
+        },
+      };
+
+      window.__stMockControl = {
+        setGroup(groupId, chatId) {
+          currentGroupId = String(groupId);
+          currentCharacterId = undefined;
+          currentChatId = chatId || '一般';
+          renderChatDom();
+          eventSource.emit('chat_id_changed', currentChatId);
+        },
+        setPersona(avatarKey) {
+          const name = ctx.powerUserSettings.personas[avatarKey];
+          if (name) {
+            currentPersonaName = name;
+            for (const el of document.querySelectorAll('#user_avatar_block .avatar-container')) {
+              el.classList.toggle('selected', el.getAttribute('data-avatar-id') === avatarKey);
+            }
+            eventSource.emit('persona_changed', avatarKey);
+          }
+        },
+      };
+
+      window.SillyTavern = { getContext: () => ctx };
+      renderChatDom();
+    })();
+  </script>
+
+  <script type="module" src="/scripts/extensions/third-party/st-dc/loader.js"></script>
+</body>
+</html>

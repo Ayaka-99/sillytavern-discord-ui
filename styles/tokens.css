@@ -1,0 +1,153 @@
+/* ST-DC 三层语义设计令牌（Dark / Onyx / Light）
+ * 仅在 html[data-stdc-enabled="on"] 激活，确保停用后零样式残留。 */
+
+html[data-stdc-enabled="on"] {
+  --stdc-font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --stdc-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --stdc-font-scale: 1;
+  --stdc-line-height: 1.48;
+  --stdc-vvh: 100dvh;
+  --stdc-kbd-offset: 0px;
+
+  /* 间距刻度（4px 基准） */
+  --stdc-space-1: 4px;
+  --stdc-space-2: 8px;
+  --stdc-space-3: 12px;
+  --stdc-space-4: 16px;
+  --stdc-space-5: 20px;
+  --stdc-space-6: 24px;
+
+  /* 圆角阶梯 */
+  --stdc-radius-xs: 4px;
+  --stdc-radius-sm: 8px;
+  --stdc-radius-md: 12px;
+  --stdc-radius-lg: 16px;
+  --stdc-radius-xl: 20px;
+  --stdc-radius-pill: 9999px;
+
+  /* 布局尺寸 */
+  --stdc-rail-width: 72px;
+  --stdc-sidebar-width: 248px;
+  --stdc-inspector-width: 304px;
+  --stdc-header-height: 48px;
+  --stdc-dock-height: 58px;
+
+  /* 品牌与状态色 */
+  --stdc-brand: #5865f2;
+  --stdc-brand-hover: #4752c4;
+  --stdc-brand-soft: rgba(88, 101, 242, 0.18);
+  --stdc-status-online: #23a55a;
+  --stdc-status-idle: #f0b232;
+  --stdc-status-dnd: #f23f42;
+  --stdc-status-offline: #80848e;
+  --stdc-danger: #f23f42;
+  --stdc-danger-hover: #c62c30;
+
+  /* 动效曲线 */
+  --stdc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --stdc-dur-fast: 140ms;
+  --stdc-dur-normal: 220ms;
+
+  /* 层级规划（保留高位给酒馆原生弹窗与第三方扩展全屏弹窗） */
+  --stdc-z-shell: 30;
+  --stdc-z-chat: 40;
+  --stdc-z-dock: 50;
+  --stdc-z-inspector: 60;
+  --stdc-z-popover: 80;
+  --stdc-z-settings: 90;
+}
+
+/* 主题 1：暗夜深灰（Dark · 桌机默认） */
+html[data-stdc-enabled="on"][data-stdc-theme="dark"] {
+  color-scheme: dark;
+  --stdc-bg-rail: #1e1f22;
+  --stdc-bg-sidebar: #2b2d31;
+  --stdc-bg-canvas: #313338;
+  --stdc-bg-elevated: #232428;
+  --stdc-bg-card: #26282d;
+  --stdc-bg-input: #383a40;
+  --stdc-bg-hover: rgba(78, 80, 88, 0.32);
+  --stdc-bg-active: rgba(78, 80, 88, 0.62);
+  --stdc-bg-dock: linear-gradient(135deg, #21222a 0%, #272936 100%);
+  --stdc-dock-ring: #22232d;
+  --stdc-brand-text: #aeb6ff;
+  --stdc-border: rgba(255, 255, 255, 0.08);
+  --stdc-border-strong: rgba(255, 255, 255, 0.16);
+  --stdc-text-primary: #f2f3f5;
+  --stdc-text-secondary: #b5bac1;
+  --stdc-text-muted: #949ba4;
+  --stdc-code-bg: #1e1f22;
+  --stdc-quote-border: #4e5058;
+  --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --stdc-shadow-dock: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --stdc-scrollbar: #1a1b1e;
+  --stdc-scrollbar-thumb: #43464f;
+}
+
+/* 主题 2：纯黑护眼（Onyx · 手机默认，1:1 对齐实拍图） */
+html[data-stdc-enabled="on"][data-stdc-theme="onyx"] {
+  color-scheme: dark;
+  --stdc-bg-rail: #0b0b0d;
+  --stdc-bg-sidebar: #141418;
+  --stdc-bg-canvas: #16171c;
+  --stdc-bg-elevated: #1d1e25;
+  --stdc-bg-card: #1b1c22;
+  --stdc-bg-input: #24262e;
+  --stdc-bg-hover: rgba(255, 255, 255, 0.06);
+  --stdc-bg-active: rgba(255, 255, 255, 0.12);
+  --stdc-bg-dock: linear-gradient(110deg, #1b1d2b 0%, #232237 55%, #1d1b29 100%);
+  --stdc-dock-ring: #1d1f2e;
+  --stdc-brand-text: #aeb6ff;
+  --stdc-border: rgba(255, 255, 255, 0.08);
+  --stdc-border-strong: rgba(255, 255, 255, 0.22);
+  --stdc-text-primary: #f2f3f5;
+  --stdc-text-secondary: #a7abb6;
+  --stdc-text-muted: #7f8490;
+  --stdc-code-bg: #0f1014;
+  --stdc-quote-border: #3d404c;
+  --stdc-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.68);
+  --stdc-shadow-dock: 0 12px 30px rgba(0, 0, 0, 0.65);
+  --stdc-scrollbar: transparent;
+  --stdc-scrollbar-thumb: #2f313b;
+}
+
+/* 主题 3：日间浅色（Light · WCAG AA ≥ 4.5:1） */
+html[data-stdc-enabled="on"][data-stdc-theme="light"] {
+  color-scheme: light;
+  --stdc-bg-rail: #e3e5e8;
+  --stdc-bg-sidebar: #f2f3f5;
+  --stdc-bg-canvas: #ffffff;
+  --stdc-bg-elevated: #f8f9fa;
+  --stdc-bg-card: #f2f3f5;
+  --stdc-bg-input: #ebedef;
+  --stdc-bg-hover: rgba(6, 6, 7, 0.05);
+  --stdc-bg-active: rgba(6, 6, 7, 0.1);
+  --stdc-bg-dock: linear-gradient(135deg, #eceef3 0%, #e4e7f2 100%);
+  --stdc-dock-ring: #eaedf4;
+  --stdc-brand-text: #3b47cc;
+  --stdc-border: rgba(6, 6, 7, 0.1);
+  --stdc-border-strong: rgba(6, 6, 7, 0.2);
+  --stdc-text-primary: #060607;
+  --stdc-text-secondary: #4e5058;
+  --stdc-text-muted: #5c5e66;
+  --stdc-code-bg: #f2f3f5;
+  --stdc-quote-border: #c4c9ce;
+  --stdc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.14);
+  --stdc-shadow-dock: 0 8px 22px rgba(0, 0, 0, 0.12);
+  --stdc-scrollbar: transparent;
+  --stdc-scrollbar-thumb: #c4c9ce;
+}
+
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] {
+  --stdc-rail-width: 64px;
+  --stdc-header-height: 54px;
+  --stdc-dock-height: 60px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-stdc-enabled="on"] {
+    --stdc-dur-fast: 0ms;
+    --stdc-dur-normal: 0ms;
+  }
+}

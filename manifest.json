@@ -1,0 +1,11 @@
+{
+  "display_name": "Discord 风格前端 (ST-DC)",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "loader.js",
+  "author": "ST-DC Community",
+  "version": "0.1.0",
+  "homePage": "https://github.com/st-dc/st-dc",
+  "auto_update": true
+}

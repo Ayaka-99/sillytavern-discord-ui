@@ -1,0 +1,348 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startFixtureServer } from './server.mjs';
+
+const require = createRequire(import.meta.url);
+
+function loadPlaywright() {
+  const candidates = [
+    'playwright',
+    'playwright-core',
+    '/home/ubuntu/.local/lib/python3.10/site-packages/playwright/driver/package',
+  ];
+  for (const cand of candidates) {
+    try {
+      return require(cand);
+    } catch {
+      // 尝试下一个路径
+    }
+  }
+  const linkDir = path.join(process.env.HOME || '/home/ubuntu', '.cache/ms-playwright/.links');
+  if (fs.existsSync(linkDir)) {
+    for (const entry of fs.readdirSync(linkDir)) {
+      const target = fs.readFileSync(path.join(linkDir, entry), 'utf8').trim();
+      try {
+        return require(target);
+      } catch {
+        // 继续尝试
+      }
+    }
+  }
+  throw new Error('找不到本机 Playwright 模块');
+}
+
+const SCREENSHOT_DIR = process.env.STDC_SCREENSHOT_DIR || '';
+if (SCREENSHOT_DIR) fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+async function snap(page, name) {
+  if (!SCREENSHOT_DIR) return;
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, name), fullPage: false });
+}
+
+async function run() {
+  const pw = loadPlaywright();
+  const server = await startFixtureServer();
+  const browser = await pw.chromium.launch({ headless: true });
+
+  const results = [];
+  async function step(name, fn) {
+    await fn();
+    results.push(`PASS: ${name}`);
+    console.log(`✔ ${name}`);
+  }
+
+  try {
+    // ===== 1. 桌机端 1440×900 完整测试 =====
+    const pcCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await pcCtx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto(server.baseUrl, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#stdc-app');
+    await page.waitForSelector('#stdc-chat-hero');
+    await page.waitForSelector('.stdc-dm-row');
+
+    await step('T1: 桌机端零报错启动 + 默认暗夜深灰(dark)三栏布局', async () => {
+      assert.equal(errors.length, 0, `控制台错误: ${errors.join('; ')}`);
+      const attrs = await page.evaluate(() => ({
+        enabled: document.documentElement.dataset.stdcEnabled,
+        theme: document.documentElement.dataset.stdcTheme,
+        layout: document.documentElement.dataset.stdcLayout,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        railBox: document.getElementById('stdc-rail').getBoundingClientRect(),
+        sideBox: document.getElementById('stdc-sidebar').getBoundingClientRect(),
+        sheldBox: document.getElementById('sheld').getBoundingClientRect(),
+        headerBox: document.getElementById('stdc-chat-header').getBoundingClientRect(),
+      }));
+      assert.equal(attrs.enabled, 'on');
+      assert.equal(attrs.theme, 'dark');
+      assert.equal(attrs.layout, 'pc');
+      assert.equal(attrs.overflow, false, '桌机端不允许横向滚动溢出');
+      const typo = await page.evaluate(() => ({
+        scale: document.documentElement.style.getPropertyValue('--stdc-font-scale'),
+        lh: document.documentElement.style.getPropertyValue('--stdc-line-height'),
+      }));
+      assert.equal(typo.scale, '1', '首次安装默认字号缩放应为 100%');
+      assert.equal(typo.lh, '1.48', '首次安装默认行高应为 1.48');
+      assert.equal(Math.round(attrs.railBox.width), 72);
+      assert.equal(Math.round(attrs.sideBox.width), 248);
+      assert.equal(Math.round(attrs.sheldBox.x), 320);
+      assert.equal(Math.round(attrs.headerBox.x), 320);
+      await snap(page, 'desktop-dark.png');
+    });
+
+    await step('T2: Discord Cozy 消息流、日期分隔线、连续消息归组与中文时间 + 胶囊输入栏', async () => {
+      const chatStats = await page.evaluate(() => ({
+        heroTitle: document.querySelector('#stdc-chat-hero .stdc-hero-title')?.textContent,
+        heroAvBox: document.querySelector('#stdc-chat-hero .stdc-avatar')?.getBoundingClientRect(),
+        dividers: Array.from(document.querySelectorAll('.stdc-date-divider span')).map((e) => e.textContent),
+        groupedCount: document.querySelectorAll('#chat .mes.stdc-mes-grouped').length,
+        roleBadges: document.querySelectorAll('#chat .stdc-role-badge').length,
+        timeSample: document.querySelector('#chat .stdc-time-badge')?.textContent,
+        placeholder: document.getElementById('send_textarea')?.getAttribute('placeholder'),
+        jumpDisplay: getComputedStyle(document.getElementById('stdc-jump-bottom')).display,
+        stopDisplay: getComputedStyle(document.getElementById('mes_stop')).display,
+        formHeight: document.getElementById('send_form')?.getBoundingClientRect().height,
+      }));
+      assert.equal(chatStats.heroTitle, '鱼丸');
+      assert.equal(Math.round(chatStats.heroAvBox.width), 80, 'Hero 头像必须为 80×80');
+      assert.deepEqual(chatStats.dividers, ['2026年2月12日', '2026年2月13日']);
+      assert.equal(chatStats.groupedCount, 1, '同角色 1 分钟内连发应自动归组');
+      assert.ok(chatStats.roleBadges >= 3);
+      assert.match(chatStats.timeSample, /2026\/02\/12/);
+      assert.equal(chatStats.placeholder, '发送消息给 鱼丸');
+      assert.equal(chatStats.jumpDisplay, 'none', '处于聊天底部时回到底部胶囊必须隐藏');
+      assert.equal(chatStats.stopDisplay, 'none', '空闲态停止按钮不可显示');
+      assert.ok(chatStats.formHeight <= 56, `空胶囊输入栏高度应紧致 (<=56px)，实测=${chatStats.formHeight}`);
+    });
+
+    await step('T3: 左侧轨道进入收藏角色 -> 显示 #存档频道 与 └分支树并可切换', async () => {
+      await page.click('[data-rail-key="char:yuwan.svg"]');
+      await page.waitForSelector('.stdc-channel-row');
+      await page.waitForSelector('.stdc-branch-row');
+
+      const branchText = await page.textContent('.stdc-branch-row .stdc-branch-name');
+      assert.match(branchText, /Branch #1/);
+
+      await page.click('.stdc-branch-row');
+      await page.waitForFunction(() =>
+        document.querySelector('#stdc-chat-header .stdc-header-sub')?.textContent?.includes('Branch #1'),
+      );
+    });
+
+    await step('T4: 群聊服务器支持 #频道 + main_chat └子串并展示成员', async () => {
+      await page.click('[data-rail-key="group:grp-cafe-01"]');
+      await page.waitForSelector('.stdc-channel-row');
+      await page.waitForSelector('.stdc-branch-row');
+      const childName = await page.textContent('.stdc-branch-row .stdc-branch-name');
+      assert.equal(childName.trim(), '德州扑克-508桌');
+      const membersCount = await page.locator('.stdc-member-mini').count();
+      assert.equal(membersCount, 3);
+    });
+
+    await step('T5: 私信全文检索返回高亮片段', async () => {
+      await page.click('[data-rail-key="dm"]');
+      await page.waitForSelector('.stdc-dm-search-input');
+      await page.fill('.stdc-dm-search-input', '热汤');
+      await page.waitForSelector('.stdc-search-hit');
+      const hitText = await page.textContent('.stdc-search-hit');
+      assert.equal(hitText, '热汤');
+      await page.fill('.stdc-dm-search-input', '');
+    });
+
+    await step('T6: 桌机右侧资料栏展开、作者注释实时双向同步与主题切换 (Light)', async () => {
+      await page.click('button[aria-label="切换角色资料栏"]');
+      await page.waitForFunction(() => document.documentElement.dataset.stdcInspector === 'open');
+      // 切到「对话与注释」tab 修改作者注释
+      await page.click('.stdc-profile-tab:has-text("对话与注释")');
+      await page.waitForSelector('.stdc-note-textarea');
+      await page.fill('.stdc-note-textarea', '已由 Discord 资料栏实时更新的作者注释');
+      const synced = await page.evaluate(() => document.getElementById('extension_floating_prompt').value);
+      assert.equal(synced, '已由 Discord 资料栏实时更新的作者注释');
+
+      // 切换主题 dark -> onyx -> light
+      await page.click('button[aria-label*="切换主题"]');
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.stdcTheme), 'onyx');
+      await page.click('button[aria-label*="切换主题"]');
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.stdcTheme), 'light');
+      await page.waitForTimeout(240); // 等待主题过渡动画完全结束再截屏
+      await snap(page, 'desktop-light-inspector.png');
+
+      // 切回 dark 保持整洁
+      await page.click('button[aria-label*="切换主题"]');
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.stdcTheme), 'dark');
+    });
+
+    await step('T7: 全屏用户设置承载原生抽屉 + 无遮挡验证 + 100% 可逆 DOM 归还验证', async () => {
+      await page.click('#stdc-user-dock button[aria-label="打开用户设置"]');
+      await page.waitForSelector('#stdc-settings-layer:not([hidden])');
+      await page.waitForTimeout(100);
+      const settingsTopHit = await page.evaluate(() => {
+        const el = document.elementFromPoint(800, 450);
+        return Boolean(el?.closest('#stdc-settings-layer'));
+      });
+      assert.equal(settingsTopHit, true, '全屏用户设置主区域必须位于 #sheld 之上，不可被遮挡');
+      await snap(page, 'desktop-settings.png');
+
+      // 挂载 #rm_api_block
+      await page.click('[data-settings-tab="api"]');
+      const apiHosted = await page.evaluate(() => {
+        const el = document.getElementById('rm_api_block');
+        return Boolean(el.closest('.stdc-settings-native-stage')) && getComputedStyle(el).display !== 'none';
+      });
+      assert.equal(apiHosted, true, '#rm_api_block 应被可见挂载至设置舞台');
+
+      // 切换至 #WorldInfo，验证 #rm_api_block 已归还至原 .drawer 父节点
+      await page.click('[data-settings-tab="worldinfo"]');
+      const swapCheck = await page.evaluate(() => ({
+        apiParent: document.getElementById('rm_api_block').parentElement.id,
+        wiHosted: Boolean(document.getElementById('WorldInfo').closest('.stdc-settings-native-stage')),
+      }));
+      assert.equal(swapCheck.apiParent, 'sys-settings-drawer');
+      assert.equal(swapCheck.wiHosted, true);
+
+      // 按 ESC 关闭设置，验证全部原生抽屉回到原始父节点
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.getElementById('stdc-settings-layer').hidden === true);
+      const afterClose = await page.evaluate(() => ({
+        wiParent: document.getElementById('WorldInfo').parentElement.id,
+        apiParent: document.getElementById('rm_api_block').parentElement.id,
+      }));
+      assert.equal(afterClose.wiParent, 'WI-SP-button');
+      assert.equal(afterClose.apiParent, 'sys-settings-drawer');
+    });
+
+    await step('T8: 底部用户 Dock 快速切换人设', async () => {
+      await page.click('.stdc-dock-profile');
+      await page.waitForSelector('.stdc-persona-popover');
+      await page.click('.stdc-persona-popover .stdc-popover-item:has-text("夜间观察员")');
+      await page.waitForFunction(() =>
+        document.querySelector('.stdc-dock-name')?.textContent === '夜间观察员',
+      );
+    });
+
+    assert.equal(errors.length, 0, `桌机端运行过程出现报错: ${errors.join('; ')}`);
+    await pcCtx.close();
+
+    // ===== 2. 手机端 390×844 双窗格 1:1 复刻验收 =====
+    const mobileCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const mPage = await mobileCtx.newPage();
+    const mErrors = [];
+    mPage.on('pageerror', (e) => mErrors.push(`pageerror: ${e.message}`));
+    mPage.on('console', (msg) => {
+      if (msg.type() === 'error') mErrors.push(`console.error: ${msg.text()}`);
+    });
+
+    await mPage.goto(server.baseUrl, { waitUntil: 'networkidle' });
+    await mPage.waitForSelector('#stdc-app');
+    await mPage.waitForSelector('.stdc-dm-row');
+
+    await step('T9: 手机端默认纯黑(Onyx)双窗格 Hub、20px 圆角面板与悬浮全宽用户 Dock', async () => {
+      const mInfo = await mPage.evaluate(() => ({
+        theme: document.documentElement.dataset.stdcTheme,
+        layout: document.documentElement.dataset.stdcLayout,
+        pane: document.documentElement.dataset.stdcMobilePane,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        sidebarRadius: getComputedStyle(document.getElementById('stdc-sidebar')).borderTopLeftRadius,
+        dockBox: document.getElementById('stdc-user-dock').getBoundingClientRect(),
+      }));
+      assert.equal(mInfo.theme, 'onyx');
+      assert.equal(mInfo.layout, 'mobile');
+      assert.equal(mInfo.pane, 'hub');
+      assert.equal(mInfo.overflow, false);
+      assert.equal(mInfo.sidebarRadius, '20px');
+      assert.ok(mInfo.dockBox.width >= 360, `手机底部 Dock 应为全宽悬浮条，实测=${mInfo.dockBox.width}`);
+      await snap(mPage, 'mobile-hub-onyx.png');
+    });
+
+    await step('T10: 手机端点击左侧服务器进入 #频道树，再进入独立聊天页与底部抽屉资料卡', async () => {
+      await mPage.click('[data-rail-key="group:grp-cafe-01"]');
+      await mPage.waitForSelector('.stdc-branch-row');
+      await snap(mPage, 'mobile-channels-onyx.png');
+
+      await mPage.click('.stdc-channel-row');
+      await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'chat');
+      await mPage.waitForTimeout(260); // 等待滑入动画结束以便截屏准确
+      await snap(mPage, 'mobile-chat-onyx.png');
+
+      // 点击聊天页顶栏头像打开 Bottom Sheet 资料卡并校验无遮挡
+      await mPage.click('.stdc-header-identity');
+      await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'inspector');
+      await mPage.waitForTimeout(280);
+      const sheetTopHit = await mPage.evaluate(() => {
+        const el = document.elementFromPoint(195, 600);
+        return Boolean(el?.closest('#stdc-inspector'));
+      });
+      assert.equal(sheetTopHit, true, '手机端底部抽屉资料卡必须位于 #sheld 之上');
+      await snap(mPage, 'mobile-sheet-onyx.png');
+
+      // 点遮罩关闭资料卡，再点返回箭头回到 Hub
+      await mPage.click('#stdc-inspector-backdrop', { position: { x: 195, y: 40 } });
+      await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'chat');
+      await mPage.click('.stdc-mobile-back');
+      await mPage.waitForFunction(() => document.documentElement.dataset.stdcMobilePane === 'hub');
+    });
+
+    assert.equal(mErrors.length, 0, `手机端运行过程出现报错: ${mErrors.join('; ')}`);
+    await mobileCtx.close();
+
+    // ===== 3. 逃生口 (?st_dc=off) 与 claude-web 冲突自动退让验证 =====
+    const safeCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const sPage = await safeCtx.newPage();
+
+    await step('T11: URL 逃生口 ?st_dc=off 彻底停用主界面并在扩展管理区挂载 Shadow DOM 安全面板', async () => {
+      await sPage.goto(`${server.baseUrl}/?st_dc=off`, { waitUntil: 'networkidle' });
+      await sPage.waitForSelector('#stdc-safety-host', { state: 'attached' });
+      const state = await sPage.evaluate(() => ({
+        hasApp: Boolean(document.getElementById('stdc-app')),
+        enabledAttr: document.documentElement.dataset.stdcEnabled,
+        parentId: document.getElementById('stdc-safety-host').parentElement.id,
+        statusText: document.getElementById('stdc-safety-host').shadowRoot.getElementById('stdc-safety-status').textContent,
+      }));
+      assert.equal(state.hasApp, false);
+      assert.equal(state.enabledAttr, undefined);
+      assert.equal(state.parentId, 'extensions_settings2');
+      assert.match(state.statusText, /已停用/);
+    });
+
+    await step('T12: 检测到 claude-web (data-cw-v4) 时自动暂停接管并弹出冲突提示', async () => {
+      await sPage.goto(`${server.baseUrl}/?st_dc=on&simulate_claude_web=1`, { waitUntil: 'networkidle' });
+      await sPage.waitForSelector('#stdc-safety-host', { state: 'attached' });
+      await sPage.waitForSelector('#stdc-conflict-toast', { state: 'visible' });
+      const conflict = await sPage.evaluate(() => {
+        const sr = document.getElementById('stdc-safety-host').shadowRoot;
+        return {
+          hasApp: Boolean(document.getElementById('stdc-app')),
+          hasConflict: window.__stdcSafety.hasConflict(),
+          alertHidden: sr.getElementById('stdc-safety-conflict').hidden,
+          toastText: document.getElementById('stdc-conflict-toast')?.textContent || '',
+        };
+      });
+      assert.equal(conflict.hasApp, false);
+      assert.equal(conflict.hasConflict, true);
+      assert.equal(conflict.alertHidden, false);
+      assert.match(conflict.toastText, /Claude Web/);
+    });
+
+    await safeCtx.close();
+    console.log(`\n全部 ${results.length} 项端到端验收全部通过！`);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+run().catch((err) => {
+  console.error('E2E 失败:', err);
+  process.exit(1);
+});

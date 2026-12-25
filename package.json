@@ -1,0 +1,20 @@
+{
+  "name": "st-dc",
+  "version": "0.1.0",
+  "description": "SillyTavern 独立 Discord 风格前端扩展（简体中文社区版）",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/st-dc.e2e.mjs",
+    "test": "npm run test:unit && npm run test:e2e"
+  },
+  "keywords": [
+    "sillytavern",
+    "extension",
+    "discord",
+    "theme",
+    "ui"
+  ],
+  "license": "MIT"
+}

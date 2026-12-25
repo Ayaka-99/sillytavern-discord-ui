@@ -1,0 +1,376 @@
+/* ST-DC 全屏 Discord 用户设置与原生酒馆抽屉承载样式 */
+
+#stdc-settings-layer {
+  position: fixed;
+  inset: 0;
+  background: var(--stdc-bg-canvas);
+  color: var(--stdc-text-primary);
+  pointer-events: auto;
+  z-index: var(--stdc-z-settings);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+#stdc-settings-layer[hidden] {
+  display: none !important;
+}
+
+.stdc-settings-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+}
+
+/* 左侧设置分类栏 */
+.stdc-settings-nav {
+  width: 248px;
+  flex-shrink: 0;
+  background: var(--stdc-bg-sidebar);
+  border-right: 1px solid var(--stdc-border);
+  display: flex;
+  flex-direction: column;
+}
+
+.stdc-settings-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 10px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--stdc-text-primary);
+}
+
+.stdc-settings-nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stdc-settings-group-title {
+  padding: 12px 10px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--stdc-text-muted);
+  text-transform: uppercase;
+}
+
+.stdc-settings-nav-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stdc-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--stdc-radius-sm);
+  font: 600 13.5px/1.2 var(--stdc-font-sans);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
+}
+.stdc-settings-nav-item:hover {
+  background: var(--stdc-bg-hover);
+  color: var(--stdc-text-primary);
+}
+.stdc-settings-nav-item.is-active {
+  background: var(--stdc-bg-active);
+  color: var(--stdc-text-primary);
+}
+
+/* 右侧内容舞台 */
+.stdc-settings-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--stdc-bg-canvas);
+}
+
+.stdc-settings-content-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--stdc-border);
+  flex-shrink: 0;
+}
+
+.stdc-settings-content-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  flex: 1;
+}
+
+.stdc-settings-esc {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stdc-text-muted);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.stdc-settings-esc-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--stdc-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--stdc-text-secondary);
+  transition: background-color var(--stdc-dur-fast), color var(--stdc-dur-fast);
+}
+.stdc-settings-esc:hover .stdc-settings-esc-circle {
+  background: var(--stdc-bg-hover);
+  color: var(--stdc-text-primary);
+}
+.stdc-settings-esc-label {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.stdc-settings-stage {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 40px;
+}
+
+/* ST-DC 自有外观设置表单 */
+.stdc-settings-form {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.stdc-settings-block {
+  background: var(--stdc-bg-card);
+  border: 1px solid var(--stdc-border);
+  border-radius: var(--stdc-radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stdc-settings-block--danger {
+  border-color: rgba(242, 63, 66, 0.35);
+}
+.stdc-settings-block h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.stdc-settings-desc {
+  margin: -4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--stdc-text-secondary);
+}
+.stdc-settings-desc code {
+  background: var(--stdc-bg-input);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--stdc-font-mono);
+}
+
+.stdc-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.stdc-choice-card {
+  appearance: none;
+  border: 2px solid var(--stdc-border);
+  background: var(--stdc-bg-elevated);
+  color: var(--stdc-text-primary);
+  border-radius: var(--stdc-radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--stdc-dur-fast), transform var(--stdc-dur-fast);
+}
+.stdc-choice-card:hover { border-color: var(--stdc-border-strong); }
+.stdc-choice-card.is-selected {
+  border-color: var(--stdc-brand);
+  box-shadow: 0 0 0 2px var(--stdc-brand-soft);
+}
+
+.stdc-swatch {
+  height: 44px;
+  border-radius: var(--stdc-radius-sm);
+  border: 1px solid var(--stdc-border-strong);
+  display: block;
+}
+.stdc-swatch--dark { background: linear-gradient(135deg, #1e1f22 35%, #313338 35%); }
+.stdc-swatch--onyx { background: linear-gradient(135deg, #0b0b0d 35%, #16171c 35%); }
+.stdc-swatch--light { background: linear-gradient(135deg, #e3e5e8 35%, #ffffff 35%); }
+.stdc-swatch--auto { background: linear-gradient(135deg, #0b0b0d 50%, #313338 50%); }
+
+.stdc-choice-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stdc-choice-meta strong { font-size: 13px; }
+.stdc-choice-meta small { font-size: 11.5px; color: var(--stdc-text-muted); }
+
+.stdc-seg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stdc-seg-btn {
+  appearance: none;
+  flex: 1;
+  min-width: 110px;
+  padding: 9px 12px;
+  border-radius: var(--stdc-radius-sm);
+  border: 1px solid var(--stdc-border-strong);
+  background: var(--stdc-bg-elevated);
+  color: var(--stdc-text-secondary);
+  font: 600 13px/1 var(--stdc-font-sans);
+  cursor: pointer;
+}
+.stdc-seg-btn.is-selected {
+  background: var(--stdc-brand);
+  border-color: var(--stdc-brand);
+  color: #ffffff;
+}
+
+.stdc-setting-range {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stdc-setting-range-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+.stdc-setting-range input[type="range"] {
+  width: 100%;
+  accent-color: var(--stdc-brand);
+}
+
+.stdc-setting-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.stdc-setting-toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stdc-setting-toggle-info strong { font-size: 13.5px; font-weight: 600; }
+.stdc-setting-toggle-info small { font-size: 12px; color: var(--stdc-text-muted); }
+.stdc-setting-toggle input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.stdc-switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: var(--stdc-radius-pill);
+  background: var(--stdc-bg-input);
+  border: 1px solid var(--stdc-border-strong);
+  flex-shrink: 0;
+  transition: background-color var(--stdc-dur-fast);
+}
+.stdc-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform var(--stdc-dur-fast) var(--stdc-ease-out);
+}
+.stdc-setting-toggle input:checked + .stdc-switch-track {
+  background: var(--stdc-status-online);
+  border-color: transparent;
+}
+.stdc-setting-toggle input:checked + .stdc-switch-track::after {
+  transform: translateX(18px);
+}
+
+.stdc-settings-danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 被临时搬运到设置舞台中的 SillyTavern 原生抽屉适配 */
+.stdc-settings-native-stage {
+  width: 100%;
+  max-width: 960px;
+}
+
+html[data-stdc-enabled="on"] .stdc-hosted-drawer {
+  position: static !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  transform: none !important;
+  background: var(--stdc-bg-card) !important;
+  color: var(--stdc-text-primary) !important;
+  border: 1px solid var(--stdc-border) !important;
+  border-radius: var(--stdc-radius-md) !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* 手机端两段式设置导航 */
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-settings-nav {
+  width: 100%;
+  border-right: none;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-settings-frame.is-mobile-menu .stdc-settings-content {
+  display: none;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-settings-frame.is-mobile-detail .stdc-settings-nav {
+  display: none;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-settings-content-head {
+  padding: 10px 14px;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-settings-stage {
+  padding: 14px 14px 32px;
+}
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-settings-esc-label {
+  display: none;
+}
