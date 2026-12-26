@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.9.1';
-import { DEFAULT_REPO_URL, formatDiagnosticsMarkdown } from '../core/diagnostics.js?v=0.9.1';
+import { svgIcon } from '../core/icons.js?v=0.9.2';
+import { DEFAULT_REPO_URL, formatDiagnosticsMarkdown } from '../core/diagnostics.js?v=0.9.2';
 
 const ORIGIN_LABELS = Object.freeze({
   'st-dc': 'ST-DC',

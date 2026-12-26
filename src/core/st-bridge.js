@@ -1,5 +1,5 @@
-import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.9.1';
-import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.9.1';
+import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.9.2';
+import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.9.2';
 
 const PINNED_CHATS_KEY = 'pinnedChats';
 
@@ -509,6 +509,59 @@ export function createStBridge(win = globalThis.window, { diagnostics = null } =
     };
   }
 
+  async function deleteChatSave({ kind, avatar, group, file }) {
+    const bare = stripJsonlExt(file || '');
+    if (!bare) return { ok: false, error: '无效的存档文件名' };
+    try {
+      if (kind === 'group') {
+        try {
+          const mod = await import('/scripts/group-chats.js');
+          if (typeof mod?.deleteGroupChat === 'function') {
+            await mod.deleteGroupChat(String(group), bare, { jumpToNewChat: true });
+            return { ok: true, error: null };
+          }
+        } catch {
+          // 非标准模块环境（如测试桩）降级直调后端 API
+        }
+        const res = await win.fetch('/api/chats/group/delete', {
+          method: 'POST',
+          headers: getHeaders(),
+          body: JSON.stringify({ id: bare }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return { ok: true, error: null };
+      }
+
+      if (!avatar) return { ok: false, error: '缺少角色标识' };
+      const ctx = getContext();
+      const chid = Array.isArray(ctx?.characters)
+        ? ctx.characters.findIndex((c) => c?.avatar === avatar)
+        : -1;
+      if (chid >= 0) {
+        try {
+          const mod = await import('/script.js');
+          if (typeof mod?.deleteCharacterChatByName === 'function') {
+            await mod.deleteCharacterChatByName(String(chid), bare);
+            return { ok: true, error: null };
+          }
+        } catch {
+          // 降级直调后端 API
+        }
+      }
+
+      const res = await win.fetch('/api/chats/delete', {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({ chatfile: `${bare}.jsonl`, avatar_url: avatar }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return { ok: true, error: null };
+    } catch (err) {
+      reportApiError('deleteChatSave', err);
+      return { ok: false, error: err?.message || '删除存档失败' };
+    }
+  }
+
   async function switchPersona(avatarKey) {
     const mod = await loadPersonaModule();
     if (typeof mod?.setUserAvatar === 'function') {
@@ -651,6 +704,7 @@ export function createStBridge(win = globalThis.window, { diagnostics = null } =
     openCharacterChat,
     openGroupChat,
     startNewChat,
+    deleteChatSave,
     togglePinnedChat,
     getPersonas,
     switchPersona,

@@ -1,6 +1,6 @@
-import { svgIcon } from '../core/icons.js?v=0.9.1';
-import { mountWorldDashboard } from './world-view.js?v=0.9.1';
-import { mountDiagnosticsPanel } from './diagnostics-view.js?v=0.9.1';
+import { svgIcon } from '../core/icons.js?v=0.9.2';
+import { mountWorldDashboard } from './world-view.js?v=0.9.2';
+import { mountDiagnosticsPanel } from './diagnostics-view.js?v=0.9.2';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
@@ -44,6 +44,7 @@ export function mountSettingsOverlay({
   safety,
   diagnostics,
   onClose,
+  onEnterChat,
 }) {
   let mobileView = 'menu'; // 'menu' | 'detail'
   let mountedNativeEl = null;
@@ -520,6 +521,24 @@ export function mountSettingsOverlay({
     title.textContent = activeItem.label;
     contentHead.appendChild(title);
 
+    if (activeItem.id === 'character') {
+      const startChatBtn = doc.createElement('button');
+      startChatBtn.type = 'button';
+      startChatBtn.className = 'stdc-settings-cta-btn';
+      startChatBtn.dataset.settingsStartChat = '1';
+      startChatBtn.innerHTML = `${svgIcon('message', 'stdc-ico stdc-ico--xs')}<span>开始聊天</span>`;
+      const activeEntity = bridge.getActiveEntity();
+      startChatBtn.hidden = !activeEntity;
+      if (activeEntity?.name) {
+        startChatBtn.title = `进入「${activeEntity.name}」的聊天室`;
+      }
+      startChatBtn.addEventListener('click', () => {
+        close();
+        onEnterChat?.();
+      });
+      contentHead.appendChild(startChatBtn);
+    }
+
     const escWrap = doc.createElement('button');
     escWrap.type = 'button';
     escWrap.className = 'stdc-settings-esc';
@@ -563,10 +582,22 @@ export function mountSettingsOverlay({
 
   win.addEventListener('keydown', onKeyDown);
 
+  function syncHeaderCta() {
+    if (!store.get('settingsOpen')) return;
+    const btn = container.querySelector('[data-settings-start-chat]');
+    if (!btn) return;
+    const activeEntity = bridge.getActiveEntity();
+    btn.hidden = !activeEntity;
+    if (activeEntity?.name) {
+      btn.title = `进入「${activeEntity.name}」的聊天室`;
+    }
+  }
+
   return {
     open,
     close,
     render,
+    syncHeaderCta,
     destroy() {
       win.removeEventListener('keydown', onKeyDown);
       releaseNativeDrawer();

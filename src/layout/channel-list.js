@@ -1,13 +1,13 @@
-import { svgIcon } from '../core/icons.js?v=0.9.1';
+import { svgIcon } from '../core/icons.js?v=0.9.2';
 import {
   buildChatBranchTree,
   formatChannelLabel,
   formatRelativeZh,
   parseStTimestamp,
   stripJsonlExt,
-} from '../core/time-format.js?v=0.9.1';
-import { stripMarkup } from '../core/search-utils.js?v=0.9.1';
-import { createAvatarElement } from './shell.js?v=0.9.1';
+} from '../core/time-format.js?v=0.9.2';
+import { stripMarkup } from '../core/search-utils.js?v=0.9.2';
+import { createAvatarElement } from './shell.js?v=0.9.2';
 
 export function dedupeRecentByEntity(items) {
   const byEntity = new Map();
@@ -46,7 +46,66 @@ export function mountChannelList({
   let searchState = { loading: false, error: null, items: [] };
   let searchDebounce = null;
   let searchAbort = null;
+  let pendingDeleteKey = null;
+  let pendingDeleteTimer = null;
   const collapsedCategories = new Set();
+
+  function clearPendingDelete() {
+    pendingDeleteKey = null;
+    if (pendingDeleteTimer) {
+      clearTimeout(pendingDeleteTimer);
+      pendingDeleteTimer = null;
+    }
+  }
+
+  function createDeleteSaveButton({ isGroup, entity, fileName, listEl }) {
+    const bare = stripJsonlExt(fileName);
+    const delKey = `${isGroup ? `group:${entity.id}` : `char:${entity.avatar}`}:${bare}`;
+    const isConfirming = pendingDeleteKey === delKey;
+
+    const delBtn = doc.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = `stdc-mini-icon-btn stdc-mini-icon-btn--danger ${isConfirming ? 'is-confirming' : ''}`.trim();
+    delBtn.dataset.deleteSave = bare;
+    delBtn.title = isConfirming ? '再次点击确认删除该存档' : '删除此存档';
+    delBtn.setAttribute('aria-label', isConfirming ? '确认删除此存档' : '删除此存档');
+    delBtn.innerHTML = isConfirming
+      ? '<span>确认删</span>'
+      : svgIcon('trash', 'stdc-ico stdc-ico--xs');
+
+    delBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (pendingDeleteKey !== delKey) {
+        clearPendingDelete();
+        pendingDeleteKey = delKey;
+        pendingDeleteTimer = setTimeout(() => {
+          pendingDeleteKey = null;
+          pendingDeleteTimer = null;
+          renderChannelListBody(listEl, entity, isGroup);
+        }, 4000);
+        renderChannelListBody(listEl, entity, isGroup);
+        return;
+      }
+
+      clearPendingDelete();
+      delBtn.disabled = true;
+      const res = await bridge.deleteChatSave({
+        kind: isGroup ? 'group' : 'character',
+        avatar: isGroup ? '' : entity.avatar,
+        group: isGroup ? String(entity.id) : '',
+        file: bare,
+      });
+      if (!res.ok) {
+        delBtn.disabled = false;
+        return;
+      }
+      await Promise.all([
+        refreshChannels(store.get('railSelection')),
+        refreshRecent(),
+      ]);
+    });
+    return delBtn;
+  }
 
   async function refreshRecent() {
     const result = await bridge.fetchRecentChats(60);
@@ -628,6 +687,7 @@ export function mountChannelList({
           void refreshChannels(store.get('railSelection'));
         });
         topRow.appendChild(pinBtn);
+        topRow.appendChild(createDeleteSaveButton({ isGroup, entity, fileName: node.file_name, listEl }));
 
         const previewEl = doc.createElement('div');
         previewEl.className = 'stdc-channel-preview';
@@ -662,8 +722,9 @@ export function mountChannelList({
           for (const child of node.children) {
             const childBare = stripJsonlExt(child.file_name);
             const childActive = activeChatId === childBare;
-            const bRow = doc.createElement('button');
-            bRow.type = 'button';
+            const bRow = doc.createElement('div');
+            bRow.setAttribute('role', 'button');
+            bRow.tabIndex = 0;
             bRow.className = `stdc-branch-row ${childActive ? 'is-active' : ''}`.trim();
             bRow.title = child.file_name;
 
@@ -694,6 +755,7 @@ export function mountChannelList({
               cCount.textContent = String(child.chat_items);
               bHead.appendChild(cCount);
             }
+            bHead.appendChild(createDeleteSaveButton({ isGroup, entity, fileName: child.file_name, listEl }));
             bBody.appendChild(bHead);
 
             const childPreview = child.mes ? stripMarkup(child.mes) : '';
@@ -705,11 +767,18 @@ export function mountChannelList({
             }
 
             bRow.append(connector, bBody);
-            bRow.addEventListener('click', () => onOpenChat(
+            const openBranch = () => onOpenChat(
               isGroup
                 ? { kind: 'group', group: String(entity.id), file: childBare }
                 : { kind: 'character', avatar: entity.avatar, file: childBare },
-            ));
+            );
+            bRow.addEventListener('click', openBranch);
+            bRow.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openBranch();
+              }
+            });
             branchWrap.appendChild(bRow);
           }
           listEl.appendChild(branchWrap);

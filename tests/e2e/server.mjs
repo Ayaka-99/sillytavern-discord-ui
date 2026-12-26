@@ -176,6 +176,27 @@ export async function startFixtureServer() {
       return;
     }
 
+    if (req.method === 'POST' && p === '/api/chats/delete') {
+      const body = await readJsonBody(req);
+      const av = body.avatar_url;
+      const file = body.chatfile;
+      if (av && charChats[av]) {
+        for (const [k, v] of Object.entries(charChats[av])) {
+          if (v?.file_name === file || `${v?.file_name}.jsonl` === file) {
+            delete charChats[av][k];
+          }
+        }
+      }
+      for (let i = recentChats.length - 1; i >= 0; i -= 1) {
+        if (recentChats[i].avatar === av && recentChats[i].file_name === file) {
+          recentChats.splice(i, 1);
+        }
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+
     if (req.method === 'POST' && p === '/api/characters/chats') {
       const body = await readJsonBody(req);
       res.writeHead(200, { 'Content-Type': 'application/json' });

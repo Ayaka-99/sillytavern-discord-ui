@@ -1,4 +1,4 @@
-import { STORAGE_PREFIX } from './state.js?v=0.9.1';
+import { STORAGE_PREFIX } from './state.js?v=0.9.2';
 
 export const DEFAULT_REPO_URL = 'https://github.com/Ayaka-99/sillytavern-discord-ui';
 const LAST_CRASH_KEY = `${STORAGE_PREFIX}lastCrash`;

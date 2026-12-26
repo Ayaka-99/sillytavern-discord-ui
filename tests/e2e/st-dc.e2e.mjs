@@ -874,6 +874,42 @@ async function run() {
       await diagMobileCtx.close();
     });
 
+    await step('T15: 存档频道二段确认删除 + 角色卡管理页「开始聊天」直达聊天室', async () => {
+      const ctx15 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      const p15 = await ctx15.newPage();
+      await p15.goto(`${server.baseUrl}/?st_dc=on&st_dc_layout=mobile`, { waitUntil: 'networkidle' });
+      await p15.waitForSelector('#stdc-app');
+
+      // 1. 切到鱼丸的 #存档频道列表，验证删除按钮在手机端可见且必须二段点击确认
+      await p15.click('[data-rail-key="char:yuwan.svg"]');
+      await p15.waitForSelector('.stdc-channel-row');
+      const beforeCount = await p15.locator('.stdc-channel-row').count();
+      const targetDel = p15.locator('[data-delete-save="暴雨停电夜"]');
+      assert.equal(await targetDel.isVisible(), true, '手机端 #存档行右侧必须可见删除按钮');
+
+      // 第一下：进入确认状态，不应立刻删除
+      await targetDel.click();
+      await p15.waitForSelector('[data-delete-save="暴雨停电夜"].is-confirming');
+      assert.equal(await p15.locator('.stdc-channel-row').count(), beforeCount, '第一下点击删除只能切换确认态，不可直接删除');
+
+      // 第二下：真正删除并刷新频道列表
+      await p15.click('[data-delete-save="暴雨停电夜"].is-confirming');
+      await p15.waitForFunction((expected) => document.querySelectorAll('.stdc-channel-row').length === expected, beforeCount - 1);
+
+      // 2. 打开「角色卡与群聊管理」，验证顶栏出现「开始聊天」按钮且点击直接进聊天室
+      await p15.click('[data-rail-key="tool:character"]');
+      await p15.waitForSelector('[data-settings-start-chat]');
+      assert.equal(await p15.locator('[data-settings-start-chat]').isVisible(), true, '角色卡管理页在有激活角色时必须显示「开始聊天」按钮');
+      await p15.click('[data-settings-start-chat]');
+      const afterStart = await p15.evaluate(() => ({
+        settingsOpen: document.documentElement.dataset.stdcSettings,
+        mobilePane: document.documentElement.dataset.stdcMobilePane,
+      }));
+      assert.equal(afterStart.settingsOpen, 'closed', '点击「开始聊天」后应关闭设置面板');
+      assert.equal(afterStart.mobilePane, 'chat', '点击「开始聊天」后手机端应直接切入聊天室');
+      await ctx15.close();
+    });
+
     await safeCtx.close();
     console.log(`\n全部 ${results.length} 项端到端验收全部通过！`);
   } finally {

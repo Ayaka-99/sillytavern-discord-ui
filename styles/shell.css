@@ -752,6 +752,25 @@ html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-dm-row:hover .stdc
   color: var(--stdc-text-primary);
 }
 .stdc-mini-icon-btn.is-pinned { color: var(--stdc-brand); }
+.stdc-mini-icon-btn--danger:hover {
+  background: color-mix(in srgb, var(--stdc-danger) 14%, transparent);
+  color: var(--stdc-danger);
+}
+.stdc-mini-icon-btn--danger.is-confirming {
+  width: auto;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--stdc-radius-pill);
+  background: var(--stdc-danger);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stdc-mini-icon-btn--danger.is-confirming:hover {
+  background: color-mix(in srgb, var(--stdc-danger) 88%, #000);
+  color: #ffffff;
+}
 
 /* 频道分类与 #存档行 + └分支树（对齐实拍图 3） */
 .stdc-cat-header {
@@ -887,7 +906,7 @@ html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-dm-row:hover .stdc
   gap: 6px;
   min-width: 0;
 }
-html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-channel-row .stdc-mini-icon-btn:not(.is-pinned) {
+html[data-stdc-enabled="on"][data-stdc-layout="mobile"] .stdc-channel-row .stdc-mini-icon-btn:not(.is-pinned):not(.stdc-mini-icon-btn--danger) {
   display: none;
 }
 .stdc-branch-name {

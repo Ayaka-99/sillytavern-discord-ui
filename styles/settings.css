@@ -108,6 +108,38 @@
   font-size: 18px;
   font-weight: 800;
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stdc-settings-cta-btn {
+  appearance: none;
+  border: none;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--stdc-radius-pill);
+  background: var(--stdc-brand);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background-color var(--stdc-dur-fast), transform var(--stdc-dur-fast);
+}
+.stdc-settings-cta-btn:hover {
+  background: var(--stdc-brand-hover);
+}
+.stdc-settings-cta-btn:active {
+  transform: scale(0.97);
+}
+.stdc-settings-cta-btn[hidden] {
+  display: none;
 }
 
 .stdc-settings-esc {

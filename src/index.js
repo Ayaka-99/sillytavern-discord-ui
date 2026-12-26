@@ -1,17 +1,17 @@
-import { createStore } from './core/state.js?v=0.9.1';
-import { createDomMover } from './core/dom-mover.js?v=0.9.1';
-import { createStBridge } from './core/st-bridge.js?v=0.9.1';
-import { svgIcon } from './core/icons.js?v=0.9.1';
-import { createShell } from './layout/shell.js?v=0.9.1';
-import { mountGuildRail } from './layout/rail.js?v=0.9.1';
-import { mountChannelList } from './layout/channel-list.js?v=0.9.1';
-import { mountUserDock } from './layout/user-dock.js?v=0.9.1';
-import { mountChatHeader } from './layout/chat-header.js?v=0.9.1';
-import { mountInspector } from './layout/inspector.js?v=0.9.1';
-import { mountChatDecorator } from './chat/chat-decorator.js?v=0.9.1';
-import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.9.1';
-import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.9.1';
-import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.9.1';
+import { createStore } from './core/state.js?v=0.9.2';
+import { createDomMover } from './core/dom-mover.js?v=0.9.2';
+import { createStBridge } from './core/st-bridge.js?v=0.9.2';
+import { svgIcon } from './core/icons.js?v=0.9.2';
+import { createShell } from './layout/shell.js?v=0.9.2';
+import { mountGuildRail } from './layout/rail.js?v=0.9.2';
+import { mountChannelList } from './layout/channel-list.js?v=0.9.2';
+import { mountUserDock } from './layout/user-dock.js?v=0.9.2';
+import { mountChatHeader } from './layout/chat-header.js?v=0.9.2';
+import { mountInspector } from './layout/inspector.js?v=0.9.2';
+import { mountChatDecorator } from './chat/chat-decorator.js?v=0.9.2';
+import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.9.2';
+import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.9.2';
+import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.9.2';
 
 const STYLE_FILES = [
   '../styles/tokens.css',
@@ -265,6 +265,10 @@ export async function startStDiscord({ version = '0.9.1', safety, win = globalTh
     safety,
     diagnostics,
     onClose: () => syncAllViews(),
+    onEnterChat: () => {
+      store.set({ mobilePane: 'chat' });
+      syncAllViews();
+    },
   });
 
   const rail = mountGuildRail({
@@ -362,6 +366,7 @@ export async function startStDiscord({ version = '0.9.1', safety, win = globalTh
     userDock.render();
     chatHeader.render();
     inspector.render();
+    settingsOverlay.syncHeaderCta?.();
     chatDecorator.sync();
     composerEnhance.sync();
   }
