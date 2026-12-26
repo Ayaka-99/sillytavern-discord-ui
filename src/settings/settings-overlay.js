@@ -1,11 +1,13 @@
-import { svgIcon } from '../core/icons.js?v=0.8.5';
-import { mountWorldDashboard } from './world-view.js?v=0.8.5';
+import { svgIcon } from '../core/icons.js?v=0.9.0';
+import { mountWorldDashboard } from './world-view.js?v=0.9.0';
+import { mountDiagnosticsPanel } from './diagnostics-view.js?v=0.9.0';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {
     group: 'ST-DC 界面与外观',
     items: [
       { id: 'appearance', label: '外观与布局', icon: 'palette', nativeId: null },
+      { id: 'diagnostics', label: '诊断与反馈', icon: 'activity', nativeId: null },
     ],
   },
   {
@@ -40,6 +42,7 @@ export function mountSettingsOverlay({
   bridge,
   domMover,
   safety,
+  diagnostics,
   onClose,
 }) {
   let mobileView = 'menu'; // 'menu' | 'detail'
@@ -76,6 +79,7 @@ export function mountSettingsOverlay({
     mobileView = (store.get('resolvedLayout') === 'mobile' && !directDetail && tabId === 'appearance')
       ? 'menu'
       : 'detail';
+    diagnostics?.breadcrumb('open_settings', `tab=${item.id}`);
     store.set({ settingsOpen: true, settingsTab: item.id });
     container.hidden = false;
     render();
@@ -375,6 +379,13 @@ export function mountSettingsOverlay({
   function renderNativePanel(stage, item) {
     const nativeEl = doc.getElementById(item.nativeId);
     if (!nativeEl) {
+      diagnostics?.record({
+        level: 'warn',
+        event: 'native_drawer_missing',
+        origin: 'st-dc',
+        entryPoint: 'settings',
+        message: `未在页面找到原生设置面板 #${item.nativeId}`,
+      });
       const missing = doc.createElement('div');
       missing.className = 'stdc-empty-state is-error';
       missing.textContent = `未在当前酒馆页面找到原生面板 #${item.nativeId}，可能已被其他扩展移除或当前版本结构不同。`;
@@ -461,10 +472,20 @@ export function mountSettingsOverlay({
         btn.type = 'button';
         btn.className = `stdc-settings-nav-item ${activeItem.id === item.id ? 'is-active' : ''}`.trim();
         btn.dataset.settingsTab = item.id;
-        btn.innerHTML = `${svgIcon(item.icon, 'stdc-ico stdc-ico--sm')}<span></span>`;
-        btn.querySelector('span').textContent = item.label;
+        btn.innerHTML = `${svgIcon(item.icon, 'stdc-ico stdc-ico--sm')}<span class="stdc-settings-nav-label"></span>`;
+        btn.querySelector('.stdc-settings-nav-label').textContent = item.label;
+        if (item.id === 'diagnostics' && diagnostics) {
+          const summary = diagnostics.getSummary();
+          if (summary.errors > 0 || summary.hasLastCrash) {
+            const badge = doc.createElement('span');
+            badge.className = 'stdc-settings-nav-badge';
+            badge.textContent = summary.errors > 0 ? String(Math.min(summary.errors, 99)) : '!';
+            btn.appendChild(badge);
+          }
+        }
         btn.addEventListener('click', () => {
           mobileView = 'detail';
+          diagnostics?.breadcrumb('open_settings', `tab=${item.id}`);
           store.set({ settingsTab: item.id });
           render();
         });
@@ -514,6 +535,8 @@ export function mountSettingsOverlay({
     if (!isMobile || mobileView === 'detail') {
       if (activeItem.nativeId) {
         renderNativePanel(stage, activeItem);
+      } else if (activeItem.id === 'diagnostics') {
+        customDashCleanup = mountDiagnosticsPanel({ stage, doc, win, diagnostics });
       } else {
         renderAppearancePanel(stage);
       }

@@ -785,6 +785,93 @@ async function run() {
       await snap(sPage, 'desktop-char-manager-dark.png');
     });
 
+    await step('T14: 诊断与反馈中心 — 真实异常捕获、隐私脱敏复制、跨刷新崩溃持久化与手机端展示', async () => {
+      // 1. 触发真实 console.error（含内网 IP + API Key）与崩溃上报
+      await sPage.evaluate(() => {
+        window.__stdcSafety.diagnostics.clear();
+        console.error('[ST-DC] 模拟异常 https://192.168.1.88:8000/scripts/extensions/third-party/st-dc/src/index.js?v=0.9.0&token=supersecret Bearer sk-proj-abcdef1234567890');
+        window.__stdcSafety.reportError(new Error('模拟崩溃 at http://10.0.0.9:8000/api?api_key=leak999'), 'e2e_test');
+      });
+
+      // 2. 在设置左侧导航点击「诊断与反馈」并核对红点徽标、脱敏与复制反馈
+      await sPage.click('.stdc-settings-nav-item[data-settings-tab="diagnostics"]');
+      await sPage.waitForSelector('.stdc-diag-root');
+
+      const diagCheck = await sPage.evaluate(async () => {
+        const badgeText = document.querySelector('.stdc-settings-nav-item[data-settings-tab="diagnostics"] .stdc-settings-nav-badge')?.textContent?.trim() || '';
+        const statusText = document.querySelector('.stdc-diag-status-pill')?.textContent?.trim() || '';
+        const crashCardPresent = Boolean(document.querySelector('.stdc-diag-crash-card'));
+        const markdown = window.__stdcDiagnostics.formatMarkdown();
+        const issueUrl = window.__stdcDiagnostics.buildIssueUrl();
+        return {
+          badgeText,
+          statusText,
+          crashCardPresent,
+          hasVersion: markdown.includes('v0.9.0'),
+          leakedIp: markdown.includes('192.168.1.88') || markdown.includes('10.0.0.9'),
+          leakedSecret: markdown.includes('supersecret') || markdown.includes('sk-proj-abcdef1234567890') || markdown.includes('leak999'),
+          hasStDcPath: markdown.includes('/scripts/extensions/third-party/st-dc/src/index.js?v=0.9.0'),
+          issueUrlOk: issueUrl.startsWith('https://github.com/Ayaka-99/sillytavern-discord-ui/issues/new?'),
+        };
+      });
+
+      assert.ok(Number(diagCheck.badgeText) >= 1, `捕获异常后诊断导航应显示异常徽标，实测=${diagCheck.badgeText}`);
+      assert.ok(diagCheck.statusText.includes('异常'), `状态胶囊应明确提示已捕获异常，实测=${diagCheck.statusText}`);
+      assert.equal(diagCheck.crashCardPresent, true, '崩溃残留卡片应可见');
+      assert.equal(diagCheck.hasVersion, true, '诊断报告必须包含当前版本号 v0.9.0');
+      assert.equal(diagCheck.leakedIp, false, '诊断报告严禁泄露内网 IP');
+      assert.equal(diagCheck.leakedSecret, false, '诊断报告严禁泄露 token / API key');
+      assert.equal(diagCheck.hasStDcPath, true, '脱敏后仍应保留可定位的模块相对路径');
+      assert.equal(diagCheck.issueUrlOk, true, 'GitHub Issue 预填链接必须合法');
+
+      // 点击「一键复制诊断报告」验证真实剪贴板/降级写入并弹出确认反馈
+      await sPage.click('[data-diag-action="copy"]');
+      await sPage.waitForSelector('.stdc-diag-feedback.is-ok');
+      await snap(sPage, 'desktop-diagnostics-dark.png');
+
+      // 3. 验证通过 ?st_dc=off 逃生后，Shadow DOM 安全卡片仍保留崩溃记录并提供「复制诊断报告」按钮
+      await sPage.goto(`${server.baseUrl}/?st_dc=off`, { waitUntil: 'networkidle' });
+      await sPage.waitForSelector('#stdc-safety-host', { state: 'attached' });
+      const safetyDiag = await sPage.evaluate(async () => {
+        // 模拟用户展开酒馆原生扩展面板
+        const extDrawer = document.getElementById('rm_extensions_block');
+        if (extDrawer) {
+          extDrawer.classList.remove('closedDrawer');
+          extDrawer.classList.add('openDrawer');
+        }
+        const sr = document.getElementById('stdc-safety-host')?.shadowRoot;
+        sr?.getElementById('stdc-safety-copy-diag')?.click();
+        await new Promise((r) => setTimeout(r, 40));
+        return {
+          errVisible: Boolean(sr?.getElementById('stdc-safety-error') && !sr.getElementById('stdc-safety-error').hidden),
+          errText: sr?.getElementById('stdc-safety-error')?.textContent || '',
+          hasCopyBtn: Boolean(sr?.getElementById('stdc-safety-copy-diag')),
+          hasDownloadBtn: Boolean(sr?.getElementById('stdc-safety-download-diag')),
+          diagMsg: sr?.getElementById('stdc-safety-diag-msg')?.textContent || '',
+        };
+      });
+      assert.equal(safetyDiag.errVisible, true, '切回原生界面后 Shadow DOM 安全卡片仍必须保留上次崩溃记录');
+      assert.ok(!safetyDiag.errText.includes('10.0.0.9') && !safetyDiag.errText.includes('leak999'), '安全卡片中的崩溃摘要也必须已脱敏');
+      assert.equal(safetyDiag.hasCopyBtn, true, '安全卡片必须提供「复制诊断报告」按钮');
+      assert.equal(safetyDiag.hasDownloadBtn, true, '安全卡片必须提供「下载日志 (.txt)」按钮');
+      assert.ok(safetyDiag.diagMsg.includes('已复制'), `点击安全卡片「复制诊断报告」应显示复制确认，实测=${safetyDiag.diagMsg}`);
+
+      // 4. 手机端 (390x844 Onyx) 打开「诊断与反馈」截图以供视觉审查
+      const diagMobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      const dmPage = await diagMobileCtx.newPage();
+      await dmPage.goto(`${server.baseUrl}/?st_dc=on&st_dc_layout=mobile`, { waitUntil: 'networkidle' });
+      await dmPage.waitForSelector('#stdc-app');
+      await dmPage.evaluate(() => {
+        console.error('[ST-DC] 手机端模拟报错 http://192.168.0.5:8000/scripts/extensions/third-party/st-dc/src/layout/rail.js?v=0.9.0');
+      });
+      await dmPage.click('#stdc-user-dock [aria-label="打开用户设置"]');
+      await dmPage.waitForSelector('.stdc-settings-nav-item[data-settings-tab="diagnostics"]');
+      await dmPage.click('.stdc-settings-nav-item[data-settings-tab="diagnostics"]');
+      await dmPage.waitForSelector('.stdc-diag-root');
+      await snap(dmPage, 'mobile-diagnostics-onyx.png');
+      await diagMobileCtx.close();
+    });
+
     await safeCtx.close();
     console.log(`\n全部 ${results.length} 项端到端验收全部通过！`);
   } finally {

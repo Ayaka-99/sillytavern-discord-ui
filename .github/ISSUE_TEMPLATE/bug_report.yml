@@ -1,0 +1,49 @@
+name: 问题反馈 (Bug Report)
+description: 反馈界面错位、插件冲突、功能异常或崩溃问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！建议先在 ST-DC 内打开 **「用户设置 → 诊断与反馈」** 点击 **「一键复制诊断报告」**，直接粘贴到下方对应栏位即可。
+        导出的报告会自动脱敏（屏蔽域名、内网 IP 与密钥），**不包含任何聊天记录或角色卡数据**。
+
+  - type: input
+    id: version
+    attributes:
+      label: 运行版本与设备环境
+      description: 若从扩展内「前往 GitHub 反馈」跳转，此栏会自动填入
+      placeholder: "例如：ST-DC v0.9.0 | SillyTavern 1.19.0 | 手机端 Chrome 390x844"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述与复现步骤
+      description: 请简要说明你遇到了什么问题、如何操作会触发它，以及你期望的正常表现
+      placeholder: |
+        1. 打开 ...
+        2. 点击 ...
+        3. 实际表现：...
+        4. 期望表现：...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 诊断报告（推荐粘贴一键复制的内容）
+      description: 在「用户设置 → 诊断与反馈」或酒馆「扩展管理 → ST-DC 安全控制」中点击「复制诊断报告」后直接粘贴于此；若过长也可上传下载的 .txt 文件
+      placeholder: "在此粘贴 ST-DC 诊断报告 Markdown 内容..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 问题截图（可选，但对排版问题帮助极大）
+      description: 可直接拖拽或粘贴手机/电脑截图到这里
+    validations:
+      required: false

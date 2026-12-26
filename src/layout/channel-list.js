@@ -1,13 +1,13 @@
-import { svgIcon } from '../core/icons.js?v=0.8.5';
+import { svgIcon } from '../core/icons.js?v=0.9.0';
 import {
   buildChatBranchTree,
   formatChannelLabel,
   formatRelativeZh,
   parseStTimestamp,
   stripJsonlExt,
-} from '../core/time-format.js?v=0.8.5';
-import { stripMarkup } from '../core/search-utils.js?v=0.8.5';
-import { createAvatarElement } from './shell.js?v=0.8.5';
+} from '../core/time-format.js?v=0.9.0';
+import { stripMarkup } from '../core/search-utils.js?v=0.9.0';
+import { createAvatarElement } from './shell.js?v=0.9.0';
 
 export function dedupeRecentByEntity(items) {
   const byEntity = new Map();

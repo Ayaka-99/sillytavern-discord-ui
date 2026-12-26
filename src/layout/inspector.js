@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.8.5';
-import { createAvatarElement } from './shell.js?v=0.8.5';
+import { svgIcon } from '../core/icons.js?v=0.9.0';
+import { createAvatarElement } from './shell.js?v=0.9.0';
 
 /**
  * 右侧角色资料栏（桌机） & 底部抽屉资料卡（手机 1:1 对齐实拍图 4）。

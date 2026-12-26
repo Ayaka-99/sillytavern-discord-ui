@@ -1,4 +1,5 @@
-import { parseEscapeParams, STORAGE_PREFIX } from './state.js?v=0.8.5';
+import { parseEscapeParams, STORAGE_PREFIX } from './state.js?v=0.9.0';
+import { createDiagnostics } from './diagnostics.js?v=0.9.0';
 
 export function detectClaudeWebConflict(win = globalThis.window) {
   const doc = win?.document;
@@ -60,6 +61,20 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
   let lastError = null;
   let shadowRoot = null;
   let hostEl = null;
+  let diagStatusText = '';
+
+  const diagnostics = createDiagnostics({ version, win, doc, storage });
+  win.__stdcDiagnostics = diagnostics;
+  diagnostics.breadcrumb('safety_init', `enabled=${enabled ? 'on' : 'off'},conflict=${conflictDetected ? 'yes' : 'no'}`);
+  if (conflictDetected) {
+    diagnostics.record({
+      level: 'warn',
+      event: 'claude_web_conflict',
+      origin: 'st-dc',
+      entryPoint: 'safety',
+      message: '检测到同时启用了 Claude Web 美化，ST-DC 已自动暂停接管',
+    });
+  }
 
   function renderPanel() {
     if (!shadowRoot) return;
@@ -67,6 +82,8 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
     const toggleBtn = shadowRoot.getElementById('stdc-safety-toggle');
     const conflictBox = shadowRoot.getElementById('stdc-safety-conflict');
     const errorBox = shadowRoot.getElementById('stdc-safety-error');
+    const diagBadge = shadowRoot.getElementById('stdc-safety-diag-badge');
+    const diagFeedback = shadowRoot.getElementById('stdc-safety-diag-msg');
 
     if (statusText) {
       if (conflictDetected) {
@@ -90,11 +107,30 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
       conflictBox.hidden = !conflictDetected;
     }
 
+    const summary = diagnostics.getSummary();
+    const persistedCrash = diagnostics.getLastCrash();
     if (errorBox) {
-      errorBox.hidden = !lastError;
-      if (lastError) {
-        errorBox.textContent = `运行异常：${lastError instanceof Error ? lastError.message : String(lastError)}`;
+      const displayErr = lastError
+        ? `运行异常：${lastError instanceof Error ? lastError.message : String(lastError)}`
+        : (persistedCrash ? `上次崩溃残留 (${persistedCrash.entryPoint})：${persistedCrash.message}` : '');
+      errorBox.hidden = !displayErr;
+      if (displayErr) {
+        errorBox.textContent = displayErr;
       }
+    }
+
+    if (diagBadge) {
+      if (summary.errors > 0 || summary.hasLastCrash) {
+        diagBadge.hidden = false;
+        diagBadge.textContent = summary.errors > 0 ? `${summary.errors} 条异常` : '含崩溃记录';
+      } else {
+        diagBadge.hidden = true;
+      }
+    }
+
+    if (diagFeedback) {
+      diagFeedback.hidden = !diagStatusText;
+      diagFeedback.textContent = diagStatusText;
     }
   }
 
@@ -165,7 +201,10 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
             margin-bottom: 6px;
           }
           .title { font-size: 14px; font-weight: 700; color: #f2f3f5; }
+          .head-badges { display: inline-flex; align-items: center; gap: 6px; }
           .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #5865f2; color: #fff; font-weight: 600; }
+          .badge-err { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(242, 63, 66, 0.2); color: #ff9a9c; border: 1px solid rgba(242, 63, 66, 0.45); font-weight: 600; }
+          .diag-msg { margin: 8px 0 0; font-size: 12px; color: #82d8ae; line-height: 1.45; }
           .status { font-size: 12px; color: #b5bac1; margin: 0 0 10px; line-height: 1.5; }
           .status[data-tone="ok"] { color: #57f287; }
           .status[data-tone="warn"] { color: #f0b232; }
@@ -209,7 +248,10 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
         <div class="card">
           <div class="head">
             <span class="title">Discord 风格前端 (ST-DC)</span>
-            <span class="badge">安全控制</span>
+            <span class="head-badges">
+              <span id="stdc-safety-diag-badge" class="badge-err" hidden></span>
+              <span class="badge">安全控制</span>
+            </span>
           </div>
           <p id="stdc-safety-status" class="status"></p>
           <div id="stdc-safety-conflict" class="alert" hidden>
@@ -219,7 +261,10 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
           <div class="actions">
             <button id="stdc-safety-toggle" type="button"></button>
             <button id="stdc-safety-reset" type="button" class="secondary">重置外观与布局设置</button>
+            <button id="stdc-safety-copy-diag" type="button" class="secondary">复制诊断报告</button>
+            <button id="stdc-safety-download-diag" type="button" class="secondary">下载日志 (.txt)</button>
           </div>
+          <p id="stdc-safety-diag-msg" class="diag-msg" hidden></p>
           <p class="hint">网址逃生口：在酒馆网址后附加 <code>?st_dc=off</code> 可随时停用，<code>?st_dc_layout=pc</code> 或 <code>mobile</code> 可切换布局。</p>
         </div>
       `;
@@ -229,6 +274,18 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
       });
       shadowRoot.getElementById('stdc-safety-reset')?.addEventListener('click', () => {
         resetAllSettings();
+      });
+      shadowRoot.getElementById('stdc-safety-copy-diag')?.addEventListener('click', async () => {
+        const res = await diagnostics.copyReport({ targetDoc: doc, targetWin: win });
+        diagStatusText = res.ok
+          ? `已复制脱敏诊断报告（${res.length} 字符），可直接粘贴反馈`
+          : (res.error || '复制失败，请改用「下载日志 (.txt)」');
+        renderPanel();
+      });
+      shadowRoot.getElementById('stdc-safety-download-diag')?.addEventListener('click', () => {
+        const res = diagnostics.downloadReport({ targetDoc: doc, targetWin: win });
+        diagStatusText = res.ok ? `已下载：${res.filename}` : (res.error || '下载失败');
+        renderPanel();
       });
     }
 
@@ -315,6 +372,7 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
 
   const api = {
     version,
+    diagnostics,
     shouldStart() {
       conflictDetected = detectClaudeWebConflict(win);
       renderPanel();
@@ -337,13 +395,16 @@ export async function installSafety({ version = '0.1.0', win = globalThis.window
       setEnabled(true, reload);
     },
     resetAllSettings,
-    reportError(error) {
+    reportError(error, entryPoint = 'runtime') {
       lastError = error;
+      diagnostics.recordCrash(error, { entryPoint });
       mountSafetyPanel();
       renderPanel();
     },
   };
 
+  diagnostics.bindSafety(api);
+  diagnostics.subscribe(() => renderPanel());
   win.__stdcSafety = api;
   return api;
 }

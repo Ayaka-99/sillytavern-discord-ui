@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 功能建议与美化讨论
+    url: https://github.com/Ayaka-99/sillytavern-discord-ui/issues/new?labels=enhancement&title=%5B%E5%BB%BA%E8%AE%AE%5D+
+    about: 提交新功能想法、插件适配需求或配色排版建议

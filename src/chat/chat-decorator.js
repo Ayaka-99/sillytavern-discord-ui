@@ -1,11 +1,11 @@
-import { svgIcon } from '../core/icons.js?v=0.8.5';
+import { svgIcon } from '../core/icons.js?v=0.9.0';
 import {
   formatChannelLabel,
   formatDateDividerZh,
   formatMessageTimeZh,
   parseStTimestamp,
-} from '../core/time-format.js?v=0.8.5';
-import { createAvatarElement } from '../layout/shell.js?v=0.8.5';
+} from '../core/time-format.js?v=0.9.0';
+import { createAvatarElement } from '../layout/shell.js?v=0.9.0';
 
 const GROUP_WINDOW_MS = 7 * 60_000;
 

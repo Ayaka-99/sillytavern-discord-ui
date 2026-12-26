@@ -1,5 +1,5 @@
-import { svgIcon } from '../core/icons.js?v=0.8.5';
-import { createAvatarElement } from './shell.js?v=0.8.5';
+import { svgIcon } from '../core/icons.js?v=0.9.0';
+import { createAvatarElement } from './shell.js?v=0.9.0';
 
 export const RAIL_WORKSPACES = Object.freeze([
   { tabId: 'character', title: '角色卡与群聊管理', icon: 'users' },

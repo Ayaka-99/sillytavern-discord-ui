@@ -1,5 +1,5 @@
-import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.8.5';
-import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.8.5';
+import { parseStTimestamp, stripJsonlExt } from './time-format.js?v=0.9.0';
+import { extractHitSnippet, groupSearchResults, tokenizeQuery } from './search-utils.js?v=0.9.0';
 
 const PINNED_CHATS_KEY = 'pinnedChats';
 
@@ -36,7 +36,7 @@ export function pinnedChatKey(record) {
   return `${groupPart}${charPart}_${filePart}`;
 }
 
-export function createStBridge(win = globalThis.window) {
+export function createStBridge(win = globalThis.window, { diagnostics = null } = {}) {
   let groupModulePromise = null;
   let personaModulePromise = null;
   let scriptModulePromise = null;
@@ -193,6 +193,7 @@ export function createStBridge(win = globalThis.window) {
         cache: 'no-cache',
       });
       if (!response.ok) {
+        diagnostics?.recordApiError({ endpoint: 'POST /api/chats/recent', status: response.status, message: '获取近期对话失败' });
         return { ok: false, error: `获取近期对话失败 (HTTP ${response.status})`, items: [] };
       }
       const raw = await response.json();
@@ -230,7 +231,9 @@ export function createStBridge(win = globalThis.window) {
         });
       return { ok: true, error: null, items };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error), items: [] };
+      const msg = error instanceof Error ? error.message : String(error);
+      diagnostics?.recordApiError({ endpoint: 'POST /api/chats/recent', status: null, message: msg });
+      return { ok: false, error: msg, items: [] };
     }
   }
 
@@ -243,6 +246,7 @@ export function createStBridge(win = globalThis.window) {
         body: JSON.stringify({ avatar_url: avatarUrl }),
       });
       if (!response.ok) {
+        diagnostics?.recordApiError({ endpoint: 'POST /api/characters/chats', status: response.status, message: '获取角色存档失败' });
         return { ok: false, error: `获取角色存档失败 (HTTP ${response.status})`, items: [] };
       }
       const data = await response.json();
@@ -268,7 +272,9 @@ export function createStBridge(win = globalThis.window) {
         });
       return { ok: true, error: null, items: list };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error), items: [] };
+      const msg = error instanceof Error ? error.message : String(error);
+      diagnostics?.recordApiError({ endpoint: 'POST /api/characters/chats', status: null, message: msg });
+      return { ok: false, error: msg, items: [] };
     }
   }
 

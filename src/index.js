@@ -1,17 +1,17 @@
-import { createStore } from './core/state.js?v=0.8.5';
-import { createDomMover } from './core/dom-mover.js?v=0.8.5';
-import { createStBridge } from './core/st-bridge.js?v=0.8.5';
-import { svgIcon } from './core/icons.js?v=0.8.5';
-import { createShell } from './layout/shell.js?v=0.8.5';
-import { mountGuildRail } from './layout/rail.js?v=0.8.5';
-import { mountChannelList } from './layout/channel-list.js?v=0.8.5';
-import { mountUserDock } from './layout/user-dock.js?v=0.8.5';
-import { mountChatHeader } from './layout/chat-header.js?v=0.8.5';
-import { mountInspector } from './layout/inspector.js?v=0.8.5';
-import { mountChatDecorator } from './chat/chat-decorator.js?v=0.8.5';
-import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.8.5';
-import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.8.5';
-import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.8.5';
+import { createStore } from './core/state.js?v=0.9.0';
+import { createDomMover } from './core/dom-mover.js?v=0.9.0';
+import { createStBridge } from './core/st-bridge.js?v=0.9.0';
+import { svgIcon } from './core/icons.js?v=0.9.0';
+import { createShell } from './layout/shell.js?v=0.9.0';
+import { mountGuildRail } from './layout/rail.js?v=0.9.0';
+import { mountChannelList } from './layout/channel-list.js?v=0.9.0';
+import { mountUserDock } from './layout/user-dock.js?v=0.9.0';
+import { mountChatHeader } from './layout/chat-header.js?v=0.9.0';
+import { mountInspector } from './layout/inspector.js?v=0.9.0';
+import { mountChatDecorator } from './chat/chat-decorator.js?v=0.9.0';
+import { mountComposerEnhance } from './chat/composer-enhance.js?v=0.9.0';
+import { mountSettingsOverlay } from './settings/settings-overlay.js?v=0.9.0';
+import { mountViewportGuard } from './mobile/viewport-guard.js?v=0.9.0';
 
 const STYLE_FILES = [
   '../styles/tokens.css',
@@ -20,7 +20,7 @@ const STYLE_FILES = [
   '../styles/settings.css',
 ];
 
-function injectStyles(doc, version) {
+function injectStyles(doc, version, diagnostics = null) {
   const links = [];
   for (const rel of STYLE_FILES) {
     const href = new URL(`${rel}?v=${version}`, import.meta.url).href;
@@ -33,13 +33,22 @@ function injectStyles(doc, version) {
     link.rel = 'stylesheet';
     link.href = href;
     link.dataset.stdcStyle = rel;
+    link.addEventListener('error', () => {
+      diagnostics?.record({
+        level: 'error',
+        event: 'stylesheet_load_failed',
+        origin: 'st-dc',
+        entryPoint: 'runtime',
+        message: `样式表加载失败：${rel}`,
+      });
+    });
     doc.head.appendChild(link);
     links.push(link);
   }
   return links;
 }
 
-export async function startStDiscord({ version = '0.8.5', safety, win = globalThis.window } = {}) {
+export async function startStDiscord({ version = '0.9.0', safety, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc?.body) {
     await new Promise((resolve) => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
@@ -53,13 +62,16 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
     }
   })();
 
+  const diagnostics = safety?.diagnostics || null;
   const store = createStore({ storage, win });
   if (String(store.get('railSelection') || '').startsWith('tag:')) {
     store.set({ railSelection: 'dm' });
   }
   const domMover = createDomMover(doc);
-  const bridge = createStBridge(win);
-  const styleLinks = injectStyles(doc, version);
+  const bridge = createStBridge(win, { diagnostics });
+  const styleLinks = injectStyles(doc, version, diagnostics);
+  diagnostics?.bindRuntime({ store, domMover, safety });
+  diagnostics?.breadcrumb('runtime_start', `layout=${store.get('resolvedLayout')},theme=${store.get('resolvedTheme')}`);
 
   // 初始化移动端首屏窗格：若酒馆已有打开的角色/群聊，桌机直接可见，手机默认先展示 Hub（对齐微信/Discord 手机习惯）
   store.applyHtmlAttrs(doc.documentElement);
@@ -186,6 +198,8 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
   }
 
   function handleSelectRail(key) {
+    const railKind = key === 'dm' ? 'dm' : (String(key).startsWith('group:') ? 'group' : 'char');
+    diagnostics?.breadcrumb('switch_rail', `kind=${railKind}`);
     store.set({ railSelection: key });
     rail.render();
     channelList.handleSelectionChange(key);
@@ -196,6 +210,7 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
 
   async function handleOpenChat(target, { stayInHub = false } = {}) {
     try {
+      diagnostics?.breadcrumb('open_chat', `kind=${target.kind || 'character'},hasFile=${Boolean(target.file)}`);
       if (target.kind === 'group') {
         await bridge.openGroupChat(target.group, target.file || null);
       } else {
@@ -208,7 +223,7 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
       syncAllViews();
     } catch (error) {
       console.error('[ST-DC] 切换对话失败:', error);
-      safety?.reportError?.(error);
+      safety?.reportError?.(error, 'open_chat');
     }
   }
 
@@ -248,6 +263,7 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
     bridge,
     domMover,
     safety,
+    diagnostics,
     onClose: () => syncAllViews(),
   });
 
@@ -379,6 +395,11 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
 
   const unsubStore = store.subscribe((_state, changedKeys) => {
     store.applyHtmlAttrs(doc.documentElement);
+    const trackedPrefs = ['layout', 'theme', 'chatStyle', 'chatWidth', 'chatFont', 'textTone', 'quoteColor'];
+    const changedPrefs = changedKeys.filter((k) => trackedPrefs.includes(k));
+    if (changedPrefs.length > 0) {
+      diagnostics?.breadcrumb('pref_change', changedPrefs.map((k) => `${k}=${store.get(k)}`).join(','));
+    }
     if (changedKeys.includes('chatFont')) {
       ensureChatWebfont(store.get('chatFont'));
     }
@@ -422,6 +443,8 @@ export async function startStDiscord({ version = '0.8.5', safety, win = globalTh
     domMover,
     openSettings: (tab) => settingsOverlay.open(tab),
     destroy() {
+      diagnostics?.breadcrumb('runtime_destroy');
+      diagnostics?.unbindRuntime();
       clearTimeout(bootSyncTimer);
       if (refreshTimer) clearTimeout(refreshTimer);
       closeCreateMenu();
