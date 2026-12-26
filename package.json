@@ -1,6 +1,6 @@
 {
   "name": "st-dc",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "SillyTavern 独立 Discord 风格前端扩展（简体中文社区版）",
   "repository": {
     "type": "git",

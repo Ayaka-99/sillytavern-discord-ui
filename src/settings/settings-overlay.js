@@ -1,6 +1,6 @@
-import { svgIcon } from '../core/icons.js?v=0.9.0';
-import { mountWorldDashboard } from './world-view.js?v=0.9.0';
-import { mountDiagnosticsPanel } from './diagnostics-view.js?v=0.9.0';
+import { svgIcon } from '../core/icons.js?v=0.9.1';
+import { mountWorldDashboard } from './world-view.js?v=0.9.1';
+import { mountDiagnosticsPanel } from './diagnostics-view.js?v=0.9.1';
 
 export const SETTINGS_SECTIONS = Object.freeze([
   {

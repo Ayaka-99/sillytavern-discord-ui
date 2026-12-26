@@ -1,5 +1,5 @@
-import { parseEscapeParams, STORAGE_PREFIX } from './state.js?v=0.9.0';
-import { createDiagnostics } from './diagnostics.js?v=0.9.0';
+import { parseEscapeParams, STORAGE_PREFIX } from './state.js?v=0.9.1';
+import { createDiagnostics } from './diagnostics.js?v=0.9.1';
 
 export function detectClaudeWebConflict(win = globalThis.window) {
   const doc = win?.document;

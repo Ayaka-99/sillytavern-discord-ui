@@ -801,13 +801,15 @@ async function run() {
         const badgeText = document.querySelector('.stdc-settings-nav-item[data-settings-tab="diagnostics"] .stdc-settings-nav-badge')?.textContent?.trim() || '';
         const statusText = document.querySelector('.stdc-diag-status-pill')?.textContent?.trim() || '';
         const crashCardPresent = Boolean(document.querySelector('.stdc-diag-crash-card'));
+        const ver = window.__stdcSafety.version;
         const markdown = window.__stdcDiagnostics.formatMarkdown();
         const issueUrl = window.__stdcDiagnostics.buildIssueUrl();
         return {
+          ver,
           badgeText,
           statusText,
           crashCardPresent,
-          hasVersion: markdown.includes('v0.9.0'),
+          hasVersion: markdown.includes(`v${ver}`),
           leakedIp: markdown.includes('192.168.1.88') || markdown.includes('10.0.0.9'),
           leakedSecret: markdown.includes('supersecret') || markdown.includes('sk-proj-abcdef1234567890') || markdown.includes('leak999'),
           hasStDcPath: markdown.includes('/scripts/extensions/third-party/st-dc/src/index.js?v=0.9.0'),
@@ -818,7 +820,7 @@ async function run() {
       assert.ok(Number(diagCheck.badgeText) >= 1, `捕获异常后诊断导航应显示异常徽标，实测=${diagCheck.badgeText}`);
       assert.ok(diagCheck.statusText.includes('异常'), `状态胶囊应明确提示已捕获异常，实测=${diagCheck.statusText}`);
       assert.equal(diagCheck.crashCardPresent, true, '崩溃残留卡片应可见');
-      assert.equal(diagCheck.hasVersion, true, '诊断报告必须包含当前版本号 v0.9.0');
+      assert.equal(diagCheck.hasVersion, true, `诊断报告必须包含当前版本号 v${diagCheck.ver}`);
       assert.equal(diagCheck.leakedIp, false, '诊断报告严禁泄露内网 IP');
       assert.equal(diagCheck.leakedSecret, false, '诊断报告严禁泄露 token / API key');
       assert.equal(diagCheck.hasStDcPath, true, '脱敏后仍应保留可定位的模块相对路径');
